@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+
+{% block title %}Copias de seguridad{% endblock %}
+{% block page_title %}Copias de seguridad{% endblock %}
+
+{% block content %}
+
+<div class="respaldos-panel">
+
+    <div class="config-hero">
+
+        <div>
+            <div class="config-subtitulo">
+                SIAQ | PROTECCIÓN DE DATOS
+            </div>
+
+            <h2>Copias de seguridad</h2>
+
+            <p>
+                Administración, respaldo y protección
+                de la información del sistema.
+            </p>
+        </div>
+
+        <i class="fas fa-database config-hero-icono"></i>
+
+    </div>
+
+    <!-- INDICADORES -->
+
+    <div class="respaldos-indicadores">
+
+        <div class="respaldo-kpi">
+            <i class="fas fa-database"></i>
+            <span>Total de respaldos</span>
+            <h2>{{ respaldos | length }}</h2>
+            <small>Copias registradas</small>
+        </div>
+
+        <div class="respaldo-kpi">
+            <i class="fas fa-shield-alt"></i>
+            <span>Respaldos verificados</span>
+
+            <h2>
+                {{ respaldos
+                | selectattr("estado", "equalto", "Verificado")
+                | list | length }}
+            </h2>
+
+            <small>Última verificación satisfactoria</small>
+        </div>
+
+        <div class="respaldo-kpi">
+            <i class="fas fa-calendar-check"></i>
+            <span>Último respaldo</span>
+
+            <h2 class="respaldo-fecha">
+
+                {% if respaldos %}
+
+                {{ respaldos[0].fecha.strftime("%d/%m/%Y") }}
+
+                {% else %}
+
+                Sin registros
+
+                {% endif %}
+
+            </h2>
+
+            <small>Fecha de creación</small>
+        </div>
+
+        <div class="respaldo-kpi">
+            <i class="fas fa-hdd"></i>
+            <span>Tamaño registrado</span>
+
+            <h2>
+                {{ "%.2f"|format(
+                (respaldos | sum(attribute="tamanio"))
+                / 1048576
+                ) }} MB
+            </h2>
+
+            <small>Archivos registrados</small>
+        </div>
+
+    </div>
+
+    <!-- GENERAR RESPALDO -->
+
+    <div class="caja">
+
+        <div class="caja-titulo">
+            <h3>
+                <i class="fas fa-database"></i>
+                Generar copia de seguridad
+            </h3>
+        </div>
+
+        <div class="caja-contenido">
+
+            <div class="respaldo-generar">
+
+                <div>
+
+                    <h4>Respaldo completo de la base de datos</h4>
+
+                    <p>
+                        Genera una copia de seguridad de la
+                        información almacenada en SQL Server
+                        y verifica automáticamente su integridad.
+                    </p>
+
+                    <div class="respaldo-detalles">
+
+                        <span>
+                            <strong>Base de datos:</strong> SIAQ
+                        </span>
+
+                        <span>
+                            <strong>Motor:</strong> SQL Server
+                        </span>
+
+                        <span>
+                            <strong>Formato:</strong> .bak
+                        </span>
+
+                        <span>
+                            <strong>Tipo:</strong> Completo
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <form method="POST" action="{{ url_for('admin_respaldos') }}" id="formRespaldo">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="button" class="boton boton-primero" onclick="abrirModalRespaldo()">
+                        <i class="fas fa-database"></i>
+                        Generar respaldo
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- HISTORIAL -->
+
+    <div class="caja">
+
+        <div class="caja-titulo">
+
+            <h3>
+                <i class="fas fa-history"></i>
+                Historial de copias de seguridad
+            </h3>
+
+        </div>
+
+        <div class="caja-contenido">
+
+            {% if respaldos %}
+
+            <div class="tabla-scroll">
+
+                <table class="tabla-respaldos">
+
+                    <thead>
+                        <tr>
+                            <th>Archivo</th>
+                            <th>Fecha y hora</th>
+                            <th>Tamaño</th>
+                            <th>Responsable</th>
+                            <th>Tipo</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for r in respaldos %}
+
+                        <tr>
+
+                            <td>
+                                <i class="fas fa-file-archive"></i>
+                                {{ r.archivo }}
+                            </td>
+
+                            <td>
+                                {{ r.fecha.strftime("%d/%m/%Y %H:%M") }}
+                            </td>
+
+                            <td>
+                                {{ "%.2f"|format(r.tamanio / 1048576) }} MB
+                            </td>
+
+                            <td>{{ r.responsable }}</td>
+
+                            <td>{{ r.tipo }}</td>
+
+                            <td>
+
+                                {% if r.estado == "Verificado" %}
+
+                                <span class="etiqueta etiqueta-baja">
+                                    Verificado
+                                </span>
+
+                                {% else %}
+
+                                <span class="etiqueta etiqueta-media">
+                                    {{ r.estado }}
+                                </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+
+                                <div class="respaldo-acciones">
+
+                                    <a href="{{ url_for('admin_descargar_respaldo', respaldo_id=r.id) }}"
+                                        class="respaldo-btn" title="Descargar respaldo" aria-label="Descargar respaldo">
+
+                                        <i class="fas fa-download"></i>
+
+                                    </a>
+
+                                    <form method="POST"
+                                        action="{{ url_for('admin_verificar_respaldo', respaldo_id=r.id) }}">
+
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                        <button type="submit" class="respaldo-btn" title="Verificar integridad"
+                                            aria-label="Verificar integridad">
+
+                                            <i class="fas fa-shield-alt"></i>
+
+                                        </button>
+
+                                    </form>
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <div class="respaldo-vacio">
+
+                <i class="fas fa-database"></i>
+
+                <h4>No hay respaldos registrados</h4>
+
+                <p>
+                    Genera tu primera copia de seguridad
+                    para proteger la información del sistema.
+                </p>
+
+            </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    <!-- RECOMENDACIONES -->
+
+    <div class="caja">
+
+        <div class="caja-titulo">
+            <h3>
+                <i class="fas fa-shield-alt"></i>
+                Recomendaciones de seguridad
+            </h3>
+        </div>
+
+        <div class="caja-contenido">
+
+            <ul class="respaldo-recomendaciones">
+
+                <li>Realizar respaldos periódicamente.</li>
+
+                <li>Generar una copia antes de actualizar el sistema.</li>
+
+                <li>Verificar la integridad de los archivos.</li>
+
+                <li>Conservar una copia protegida en otro dispositivo.</li>
+
+                <li>Restringir el acceso a personal autorizado.</li>
+
+                <li>Realizar pruebas de restauración periódicas.</li>
+
+            </ul>
+
+        </div>
+
+    </div>
+
+    <a href="{{ url_for('admin_configuracion') }}" class="boton boton-segundo">
+
+        <i class="fas fa-arrow-left"></i>
+        Regresar a configuración
+
+    </a>
+
+</div>
+
+{% endblock %}

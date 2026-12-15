@@ -1,0 +1,557 @@
+{% extends "base.html" %}
+{% block title %}Calidad{% endblock %}
+{% block page_title %}Calidad de datos{% endblock %}
+
+{% block content %}
+
+<div class="calidad-contenedor">
+
+    <!-- ENCABEZADO -->
+
+    <div class="calidad-encabezado">
+
+        <div>
+            <h2>Control de calidad de la información</h2>
+
+            <p>
+                Validación, integridad y consistencia
+                de los registros almacenados en SIAQ.
+            </p>
+        </div>
+
+        <a href="{{ url_for('usuario_calidad') }}"
+           class="calidad-btn">
+
+            <i class="fas fa-sync-alt"></i>
+            Validar registros
+
+        </a>
+
+    </div>
+
+    <!-- INDICADORES GENERALES -->
+
+    <div class="calidad-indicadores">
+
+        <div class="calidad-kpi">
+
+            <i class="fas fa-database"></i>
+
+            <span>Total de registros</span>
+
+            <h2>{{ calidad.total }}</h2>
+
+        </div>
+
+        <div class="calidad-kpi calidad-verde">
+
+            <i class="fas fa-check-circle"></i>
+
+            <span>Registros válidos</span>
+
+            <h2>{{ calidad.validos }}</h2>
+
+        </div>
+
+        <div class="calidad-kpi calidad-rojo">
+
+            <i class="fas fa-copy"></i>
+
+            <span>Duplicados</span>
+
+            <h2>{{ calidad.duplicados }}</h2>
+
+        </div>
+
+        <div class="calidad-kpi calidad-amarillo">
+
+            <i class="fas fa-exclamation-triangle"></i>
+
+            <span>Incompletos</span>
+
+            <h2>{{ calidad.incompletos }}</h2>
+
+        </div>
+
+    </div>
+
+    <!-- ÍNDICES DE CALIDAD -->
+
+    <div class="calidad-grid">
+
+        <div class="calidad-card">
+
+            <h3>Índice de validez</h3>
+
+            <div class="calidad-porcentaje">
+
+                {{ calidad.porcentaje }}%
+
+            </div>
+
+            <progress
+                class="calidad-progreso"
+                value="{{ calidad.porcentaje }}"
+                max="100">
+            </progress>
+
+            {% if calidad.total == 0 %}
+
+                <p>No existen registros para evaluar.</p>
+
+            {% elif calidad.porcentaje >= 95 %}
+
+                <span class="calidad-etiqueta calidad-ok">
+                    Validación satisfactoria
+                </span>
+
+            {% elif calidad.porcentaje >= 80 %}
+
+                <span class="calidad-etiqueta calidad-alerta">
+                    Requiere atención
+                </span>
+
+            {% else %}
+
+                <span class="calidad-etiqueta calidad-error">
+                    Requiere revisión prioritaria
+                </span>
+
+            {% endif %}
+
+            <p>
+                Registros que cumplen con los campos
+                obligatorios y no son duplicados excedentes.
+            </p>
+
+        </div>
+
+        <div class="calidad-card">
+
+            <h3>Integridad general</h3>
+
+            <div class="calidad-porcentaje">
+
+                {{ calidad.integridad_general }}%
+
+            </div>
+
+            <progress
+                class="calidad-progreso"
+                value="{{ calidad.integridad_general }}"
+                max="100">
+            </progress>
+
+            <p>
+                Porcentaje de campos que contienen
+                información dentro de la base de datos.
+            </p>
+
+            <p>
+                Registros que requieren revisión:
+                <strong>{{ calidad.total_revision }}</strong>
+            </p>
+
+        </div>
+
+    </div>
+
+    <!-- INTEGRIDAD DE LOS CAMPOS -->
+
+    <div class="calidad-card">
+
+        <h3>Integridad de los campos</h3>
+
+        <p class="calidad-subtitulo">
+            Nivel de información disponible en cada campo.
+        </p>
+
+        {% for campo in calidad.integridad %}
+
+        <div class="calidad-campo">
+
+            <div class="calidad-campo-info">
+
+                <strong>{{ campo.campo }}</strong>
+
+                <span>
+                    {{ campo.completos }}/{{ calidad.total }}
+                    — {{ campo.porcentaje }}%
+                </span>
+
+            </div>
+
+            <progress
+                class="calidad-progreso
+                {% if campo.porcentaje >= 95 %}
+                    progreso-verde
+                {% elif campo.porcentaje >= 80 %}
+                    progreso-amarillo
+                {% else %}
+                    progreso-rojo
+                {% endif %}"
+                value="{{ campo.porcentaje }}"
+                max="100">
+            </progress>
+
+            <small>
+                Campos faltantes: {{ campo.faltantes }}
+            </small>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <!-- INCIDENCIAS DETECTADAS -->
+
+    <div class="calidad-card">
+
+        <h3>Incidencias detectadas</h3>
+
+        <div class="tabla-scroll">
+
+            <table class="calidad-tabla">
+
+                <thead>
+
+                    <tr>
+                        <th>Tipo de incidencia</th>
+                        <th>Cantidad</th>
+                        <th>Resultado</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% set incidencias = [
+                        ("Registros duplicados",
+                         calidad.duplicados),
+
+                        ("Registros incompletos",
+                         calidad.incompletos),
+
+                        ("Quejas sin descripción",
+                         calidad.sin_descripcion),
+
+                        ("Severidad sin clasificar o inválida",
+                         calidad.sin_severidad),
+
+                        ("Sin correo electrónico",
+                         calidad.sin_correo),
+
+                        ("Sin teléfono",
+                         calidad.sin_telefono),
+
+                        ("Correos inválidos",
+                         calidad.correos_invalidos),
+
+                        ("Teléfonos inválidos",
+                         calidad.telefonos_invalidos)
+                    ] %}
+
+                    {% for nombre, cantidad in incidencias %}
+
+                    <tr>
+
+                        <td>{{ nombre }}</td>
+
+                        <td>{{ cantidad }}</td>
+
+                        <td>
+
+                            {% if cantidad == 0 %}
+
+                                <span class="calidad-etiqueta calidad-ok">
+                                    Sin incidencias
+                                </span>
+
+                            {% else %}
+
+                                <span class="calidad-etiqueta calidad-alerta">
+                                    Requiere revisión
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <!-- REGISTROS QUE REQUIEREN REVISIÓN -->
+
+    <div class="calidad-card">
+
+        <h3>
+            Registros que requieren revisión
+            ({{ calidad.total_revision }})
+        </h3>
+
+        <p class="calidad-subtitulo">
+            Consulta las inconsistencias encontradas
+            en cada registro.
+        </p>
+
+        <div class="tabla-scroll">
+
+            <table class="calidad-tabla">
+
+                <thead>
+
+                    <tr>
+                        <th>Folio</th>
+                        <th>Fecha</th>
+                        <th>Cliente</th>
+                        <th>Incidencias</th>
+                        <th>Acción</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for registro in calidad.registros_revision %}
+
+                    <tr>
+
+                        <td>{{ registro.folio }}</td>
+
+                        <td>{{ registro.fecha or "Sin fecha" }}</td>
+
+                        <td>{{ registro.cliente or "Sin cliente" }}</td>
+
+                        <td>
+
+                            {% for error in registro.errores %}
+
+                                <span class="calidad-etiqueta calidad-alerta">
+                                    {{ error }}
+                                </span>
+
+                            {% endfor %}
+
+                        </td>
+
+                        <td>
+
+                            <button
+                                type="button"
+                                class="calidad-btn-revisar"
+                                data-folio="{{ registro.folio }}"
+                                data-fecha="{{ registro.fecha or 'Sin fecha' }}"
+                                data-cliente="{{ registro.cliente or 'Sin cliente' }}"
+                                data-errores="{{ registro.errores | join(' | ') }}"
+                                onclick="mostrarIncidencia(this)">
+
+                                Revisar
+
+                            </button>
+
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+
+                        <td colspan="5" class="calidad-vacio">
+
+                            No se encontraron registros
+                            que requieran revisión.
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <!-- RECOMENDACIONES AUTOMÁTICAS -->
+
+    <div class="calidad-card calidad-recomendaciones">
+
+        <h3>
+            <i class="fas fa-lightbulb"></i>
+            Recomendaciones automáticas
+        </h3>
+
+        {% for recomendacion in calidad.recomendaciones %}
+
+            <div class="calidad-recomendacion">
+
+                <i class="fas fa-info-circle"></i>
+
+                <span>{{ recomendacion }}</span>
+
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+    <!-- REGLAS DE VALIDACIÓN -->
+
+    <div class="calidad-card">
+
+        <h3>Reglas de validación</h3>
+
+        <div class="calidad-reglas">
+
+            <p>
+                <strong>Registros incompletos:</strong>
+                falta la fecha, el cliente o la orden.
+            </p>
+
+            <p>
+                <strong>Duplicados:</strong>
+                registros almacenados con el mismo
+                identificador de duplicidad.
+            </p>
+
+            <p>
+                <strong>Correo electrónico:</strong>
+                debe contar con un formato válido.
+            </p>
+
+            <p>
+                <strong>Teléfono:</strong>
+                debe contener 10 dígitos nacionales.
+            </p>
+
+            <p>
+                <strong>Severidad:</strong>
+                debe clasificarse como baja, media,
+                alta o crítica.
+            </p>
+
+            <p>
+                <strong>Integridad:</strong>
+                porcentaje de campos que contienen
+                información.
+            </p>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- VENTANA EMERGENTE -->
+
+<dialog id="modalCalidad" class="calidad-modal">
+
+    <div class="calidad-modal-encabezado">
+
+        <h3>Detalle de la incidencia</h3>
+
+        <button
+            type="button"
+            class="calidad-cerrar"
+            onclick="cerrarIncidencia()">
+
+            &times;
+
+        </button>
+
+    </div>
+
+    <div class="calidad-modal-contenido">
+
+        <p>
+            <strong>Folio:</strong>
+            <span id="modalFolio"></span>
+        </p>
+
+        <p>
+            <strong>Fecha:</strong>
+            <span id="modalFecha"></span>
+        </p>
+
+        <p>
+            <strong>Cliente:</strong>
+            <span id="modalCliente"></span>
+        </p>
+
+        <h4>Incidencias encontradas</h4>
+
+        <ul id="modalErrores"></ul>
+
+        <a href="{{ url_for('usuario_quejas') }}"
+           class="calidad-btn">
+
+            Ir al apartado de quejas
+
+        </a>
+
+    </div>
+
+</dialog>
+
+<!-- JAVASCRIPT -->
+
+<script>
+
+    function mostrarIncidencia(boton) {
+
+        document.getElementById("modalFolio")
+            .textContent = boton.dataset.folio;
+
+        document.getElementById("modalFecha")
+            .textContent = boton.dataset.fecha;
+
+        document.getElementById("modalCliente")
+            .textContent = boton.dataset.cliente;
+
+        const lista = document.getElementById(
+            "modalErrores"
+        );
+
+        lista.replaceChildren();
+
+        const errores = boton.dataset.errores.split(" | ");
+
+        errores.forEach(error => {
+
+            const elemento = document.createElement("li");
+
+            elemento.textContent = error;
+
+            lista.appendChild(elemento);
+
+        });
+
+        document.getElementById("modalCalidad")
+            .showModal();
+
+    }
+
+    function cerrarIncidencia() {
+
+        document.getElementById("modalCalidad")
+            .close();
+
+    }
+
+</script>
+
+{% endblock %}

@@ -1,0 +1,521 @@
+{% extends "base.html" %}
+{% block title %}Análisis{% endblock %}
+{% block page_title %}Análisis{% endblock %}
+
+{% block content %}
+
+<div class="analisis-contenedor">
+
+    <!-- ENCABEZADO -->
+
+    <div class="analisis-encabezado">
+        <h2>Análisis estadístico de quejas</h2>
+
+        <p>
+            Consulta de tendencias, indicadores y
+            comportamiento de las incidencias registradas.
+        </p>
+    </div>
+
+    <!-- FILTROS -->
+
+    <div class="caja">
+
+        <div class="caja-titulo">
+            <h3>Filtros de análisis</h3>
+        </div>
+
+        <div class="caja-contenido">
+
+            <form method="GET" action="{{ url_for('usuario_analisis') }}">
+
+                <div class="filtros-analisis">
+
+                    <div class="campo-filtro">
+                        <label>Fecha inicial</label>
+
+                        <input type="date" name="fecha_inicio" value="{{ request.args.get('fecha_inicio', '') }}">
+                    </div>
+
+                    <div class="campo-filtro">
+                        <label>Fecha final</label>
+
+                        <input type="date" name="fecha_fin" value="{{ request.args.get('fecha_fin', '') }}">
+                    </div>
+
+                    <div class="campo-filtro">
+                        <label>Severidad</label>
+
+                        <select name="severidad">
+
+                            <option value="">Todas</option>
+
+                            {% for nivel in [
+                            'Crítica',
+                            'Alta',
+                            'Media',
+                            'Baja',
+                            'Sin clasificar'
+                            ] %}
+
+                            <option value="{{ nivel }}" {% if request.args.get('severidad')==nivel %} selected {% endif
+                                %}>
+
+                                {{ nivel }}
+
+                            </option>
+
+                            {% endfor %}
+
+                        </select>
+                    </div>
+
+                    <div class="campo-filtro">
+                        <label>Estado</label>
+
+                        <select name="estado">
+
+                            <option value="">Todos</option>
+
+                            {% for estado in [
+                            'Pendiente',
+                            'Abierta',
+                            'En proceso',
+                            'Resuelta',
+                            'Cerrada'
+                            ] %}
+
+                            <option value="{{ estado }}" {% if request.args.get('estado')==estado %} selected {% endif
+                                %}>
+
+                                {{ estado }}
+
+                            </option>
+
+                            {% endfor %}
+
+                        </select>
+                    </div>
+
+                </div>
+
+                <div class="botones-filtro">
+
+                    <button type="submit" class="btn-filtrar">
+                        Aplicar filtros
+                    </button>
+
+                    <a href="{{ url_for('usuario_analisis') }}" class="btn-limpiar">
+                        Limpiar filtros
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <!-- INDICADORES -->
+
+    <div class="indicadores-analisis">
+
+        <div class="indicador">
+            <h4>Total de quejas</h4>
+            <h2>{{ indicadores.total }}</h2>
+        </div>
+
+        <div class="indicador verde">
+            <h4>Quejas resueltas</h4>
+            <h2>{{ indicadores.resueltas }}</h2>
+        </div>
+
+        <div class="indicador amarillo">
+            <h4>Quejas pendientes</h4>
+            <h2>{{ indicadores.pendientes }}</h2>
+        </div>
+
+        <div class="indicador">
+            <h4>Quejas en proceso</h4>
+            <h2>{{ indicadores.en_proceso }}</h2>
+        </div>
+
+        <div class="indicador rojo">
+            <h4>Quejas de alta prioridad</h4>
+            <h2>{{ indicadores.prioritarias }}</h2>
+        </div>
+
+        <div class="indicador verde">
+            <h4>Porcentaje de resolución</h4>
+            <h2>{{ indicadores.porcentaje }}%</h2>
+        </div>
+
+    </div>
+
+    {% if indicadores.total > 0 %}
+
+    <!-- GRÁFICAS -->
+
+    <div class="graficas-analisis">
+
+        <div class="grafica-card grafica-completa">
+
+            <h3>Tendencia mensual de quejas</h3>
+
+            <p>
+                Comportamiento de las incidencias
+                a través del tiempo.
+            </p>
+
+            <div class="grafica-canvas">
+                <canvas id="graficaMes"></canvas>
+            </div>
+
+        </div>
+
+        <div class="grafica-card">
+
+            <h3>Distribución por severidad</h3>
+
+            <p>Clasificación de los niveles de prioridad.</p>
+
+            <div class="grafica-canvas">
+                <canvas id="graficaSeveridad"></canvas>
+            </div>
+
+        </div>
+
+        <div class="grafica-card">
+
+            <h3>Estado de las quejas</h3>
+
+            <p>Seguimiento de las incidencias registradas.</p>
+
+            <div class="grafica-canvas">
+                <canvas id="graficaEstado"></canvas>
+            </div>
+
+        </div>
+
+        <div class="grafica-card">
+
+            <h3>Quejas por categoría</h3>
+
+            <p>Principales categorías de inconformidad.</p>
+
+            <div class="grafica-canvas">
+                <canvas id="graficaCategoria"></canvas>
+            </div>
+
+        </div>
+
+        <div class="grafica-card">
+
+            <h3>Quejas por modelo</h3>
+
+            <p>Modelos con mayor número de reportes.</p>
+
+            <div class="grafica-canvas">
+                <canvas id="graficaModelo"></canvas>
+            </div>
+
+        </div>
+
+        <div class="grafica-card">
+
+            <h3>Quejas por asesor</h3>
+
+            <p>Distribución de incidencias por asesor.</p>
+
+            <div class="grafica-canvas">
+                <canvas id="graficaAsesor"></canvas>
+            </div>
+
+        </div>
+
+        <div class="grafica-card">
+
+            <h3>Quejas por área o agencia</h3>
+
+            <p>Distribución de las incidencias por ubicación.</p>
+
+            <div class="grafica-canvas">
+                <canvas id="graficaArea"></canvas>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- INTERPRETACIÓN AUTOMÁTICA -->
+
+    <div class="interpretacion">
+
+        <h3>Interpretación de resultados</h3>
+
+        <p>
+            Se analizaron un total de
+            <strong>{{ indicadores.total }} quejas</strong>
+            correspondientes a los filtros seleccionados.
+        </p>
+
+        <p>
+            La categoría con mayor número de incidencias es
+            <strong>{{ analisis.categoria_principal }}</strong>.
+        </p>
+
+        <p>
+            El periodo con mayor cantidad de registros es
+            <strong>{{ analisis.mes_principal }}</strong>.
+        </p>
+
+        <p>
+            El modelo con mayor número de reportes es
+            <strong>{{ analisis.modelo_principal }}</strong>.
+        </p>
+
+        <p>
+            Actualmente existen
+            <strong>{{ indicadores.prioritarias }}</strong>
+            quejas clasificadas como críticas o altas.
+        </p>
+
+        <p>
+            El porcentaje de resolución es del
+            <strong>{{ indicadores.porcentaje }}%</strong>.
+        </p>
+
+        {% if indicadores.pendientes > 0 %}
+
+        <p>
+            Se recomienda revisar las
+            <strong>{{ indicadores.pendientes }}</strong>
+            quejas pendientes y priorizar aquellas que
+            presenten una severidad crítica o alta.
+        </p>
+
+        {% endif %}
+
+    </div>
+
+    {% else %}
+
+    <div class="sin-datos">
+
+        <h3>No se encontraron registros</h3>
+
+        <p>
+            Importa nuevas quejas o modifica los filtros
+            para visualizar los resultados.
+        </p>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+<!-- LIBRERÍA CHART.JS -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+
+{% if indicadores.total > 0 %}
+
+<script id="datosGraficas" type="application/json">
+    {{ graficas | tojson }}
+</script>
+
+<script>
+
+    const datos = JSON.parse(
+        document.getElementById("datosGraficas").textContent
+    );
+
+    // COLORES DE SEVERIDAD
+
+    const coloresSeveridad = {
+        "Crítica": "#991b1b",
+        "Alta": "#ef4444",
+        "Media": "#eab308",
+        "Baja": "#198754",
+        "Sin clasificar": "#9ca3af"
+    };
+
+    const coloresEstado = {
+        "Resuelta": "#198754",
+        "Cerrada": "#15803d",
+        "Pendiente": "#eab308",
+        "Abierta": "#f59e0b",
+        "En proceso": "#2563eb"
+    };
+
+    // GRÁFICAS CIRCULARES
+
+    function crearCircular(id, informacion, colores) {
+
+        const etiquetas = Object.keys(informacion);
+
+        new Chart(document.getElementById(id), {
+
+            type: "doughnut",
+
+            data: {
+                labels: etiquetas,
+
+                datasets: [{
+                    data: Object.values(informacion),
+
+                    backgroundColor: etiquetas.map(
+                        etiqueta => colores[etiqueta] || "#9ca3af"
+                    ),
+
+                    borderWidth: 3,
+                    borderColor: "#ffffff"
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: "65%",
+
+                plugins: {
+                    legend: {
+                        position: "bottom"
+                    }
+                }
+            }
+
+        });
+
+    }
+
+    // GRÁFICAS DE BARRAS
+
+    function crearBarras(id, informacion) {
+
+        const registros = Object.entries(informacion)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 10);
+
+        new Chart(document.getElementById(id), {
+
+            type: "bar",
+
+            data: {
+                labels: registros.map(r => r[0]),
+
+                datasets: [{
+                    label: "Número de quejas",
+                    data: registros.map(r => r[1]),
+                    backgroundColor: "#dc2626",
+                    borderRadius: 5
+                }]
+            },
+
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                maintainAspectRatio: false,
+
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+
+                scales: {
+                    x: {
+                        beginAtZero: true,
+
+                        ticks: {
+                            precision: 0
+                        }
+                    }
+                }
+            }
+
+        });
+
+    }
+
+    // TENDENCIA MENSUAL
+
+    const meses = Object.keys(datos.mes).sort();
+
+    new Chart(document.getElementById("graficaMes"), {
+
+        type: "line",
+
+        data: {
+            labels: meses,
+
+            datasets: [{
+                label: "Quejas registradas",
+                data: meses.map(mes => datos.mes[mes]),
+                borderColor: "#dc2626",
+                backgroundColor: "rgba(220,38,38,0.08)",
+                fill: true,
+                tension: 0.3,
+                pointRadius: 5,
+                pointBackgroundColor: "#dc2626"
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+                y: {
+                    beginAtZero: true,
+
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            }
+        }
+
+    });
+
+    // GENERAR GRÁFICAS
+
+    crearCircular(
+        "graficaSeveridad",
+        datos.severidad,
+        coloresSeveridad
+    );
+
+    crearCircular(
+        "graficaEstado",
+        datos.estado,
+        coloresEstado
+    );
+
+    crearBarras(
+        "graficaCategoria",
+        datos.categoria
+    );
+
+    crearBarras(
+        "graficaModelo",
+        datos.modelo
+    );
+
+    crearBarras(
+        "graficaAsesor",
+        datos.asesor
+    );
+
+    crearBarras(
+        "graficaArea",
+        datos.area
+    );
+
+</script>
+
+{% endif %}
+
+{% endblock %}

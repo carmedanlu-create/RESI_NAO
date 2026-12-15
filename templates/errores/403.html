@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Acceso denegado{% endblock %}
+{% block page_title %}Acceso restringido{% endblock %}
+
+{% block content %}
+
+<div class="error-acceso">
+
+    <div class="error-tarjeta">
+
+        <i class="fas fa-shield-alt error-icono"></i>
+
+        <div class="error-codigo">ERROR 403</div>
+
+        <h2>Acceso restringido</h2>
+
+        <p>
+            No cuentas con los permisos necesarios
+            para acceder a este módulo.
+        </p>
+
+        <p class="error-detalle">
+            Contacta al administrador del sistema
+            si necesitas autorización.
+        </p>
+
+        <a href="{{ url_for('inicio') }}" class="boton boton-primero">
+
+            <i class="fas fa-arrow-left"></i>
+            Regresar al inicio
+
+        </a>
+
+    </div>
+
+</div>
+
+{% endblock %}

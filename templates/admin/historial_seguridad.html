@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Historial de seguridad{% endblock %}
+{% block page_title %}Historial de seguridad{% endblock %}
+
+{% block content %}
+
+<div class="alert-box info">
+    <i class="fas fa-shield-alt"></i>
+    <div>
+        Registro de actividades administrativas y
+        modificaciones de seguridad del sistema SIAQ.
+    </div>
+</div>
+
+<div class="seguridad-grid">
+
+    <div class="seguridad-kpi">
+        <i class="fas fa-history"></i>
+        <span>Eventos registrados</span>
+        <strong>{{ indicadores.total }}</strong>
+    </div>
+
+    <div class="seguridad-kpi">
+        <i class="fas fa-key"></i>
+        <span>Cambios de contraseña</span>
+        <strong>{{ indicadores.password }}</strong>
+    </div>
+
+    <div class="seguridad-kpi">
+        <i class="fas fa-user-plus"></i>
+        <span>Usuarios creados</span>
+        <strong>{{ indicadores.usuarios }}</strong>
+    </div>
+
+    <div class="seguridad-kpi">
+        <i class="fas fa-user-shield"></i>
+        <span>Cambios de rol</span>
+        <strong>{{ indicadores.roles }}</strong>
+    </div>
+
+    <div class="seguridad-kpi">
+        <i class="fas fa-user-minus"></i>
+        <span>Usuarios eliminados</span>
+        <strong>{{ indicadores.eliminados }}</strong>
+    </div>
+
+</div>
+
+<div class="caja">
+
+    <div class="caja-titulo">
+        <h3>
+            <i class="fas fa-clipboard-list"></i>
+            Registro de actividades
+        </h3>
+    </div>
+
+    <div class="caja-contenido">
+
+        <div class="tabla-scroll">
+
+            <table class="tabla-seguridad">
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Fecha y hora</th>
+                        <th>Responsable</th>
+                        <th>Usuario afectado</th>
+                        <th>Actividad</th>
+                        <th>Descripción</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for h in historial %}
+
+                    <tr>
+
+                        <td>{{ h.id }}</td>
+
+                        <td>
+                            {{ h.fecha.strftime('%d/%m/%Y %H:%M:%S') }}
+                        </td>
+
+                        <td>{{ h.responsable }}</td>
+
+                        <td>
+                            {{ h.usuario_afectado or 'No aplica' }}
+                        </td>
+
+                        <td>
+                            <span class="seguridad-etiqueta">
+                                {{ h.accion }}
+                            </span>
+                        </td>
+
+                        <td>{{ h.descripcion or 'Sin detalles' }}</td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="6" class="seguridad-vacio">
+                            <i class="fas fa-clipboard-list"></i>
+                            <p>No hay movimientos registrados.</p>
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

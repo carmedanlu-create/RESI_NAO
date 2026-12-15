@@ -1,0 +1,157 @@
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card h-100">
+            <div class="kpi-label">Total quejas</div>
+            <div class="kpi-value">{{ stats.total }}</div>
+            <div class="kpi-sub">Cargadas en el sistema</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card h-100">
+            <div class="kpi-label">Abiertas</div>
+            <div class="kpi-value">{{ stats.abiertas }}</div>
+            <div class="kpi-sub">Requieren atención</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card h-100">
+            <div class="kpi-label">En proceso</div>
+            <div class="kpi-value">{{ stats.proceso }}</div>
+            <div class="kpi-sub">En seguimiento</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card h-100">
+            <div class="kpi-label">Cerradas</div>
+            <div class="kpi-value">{{ stats.cerradas }}</div>
+            <div class="kpi-sub">{{ stats.pct_cerradas }}% resueltas</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card h-100">
+            <div class="kpi-label">Severidad alta</div>
+            <div class="kpi-value">{{ stats.alta }}</div>
+            <div class="kpi-sub">Prioridad crítica</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card h-100">
+            <div class="kpi-label">Duplicados</div>
+            <div class="kpi-value">{{ stats.duplicados }}</div>
+            <div class="kpi-sub">Detectados</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-4">
+        <div class="caja h-100">
+            <div class="caja-titulo"><h3>Por estado</h3></div>
+            <div class="caja-contenido"><div style="position:relative;height:260px;"><canvas id="grafEstado"></canvas></div></div>        </div>
+    </div>
+    <div class="col-12 col-lg-4">
+        <div class="caja h-100">
+            <div class="caja-titulo"><h3>Por severidad</h3></div>
+            <div class="caja-contenido"><div style="position:relative;height:260px;"><canvas id="grafSeveridad"></canvas></div></div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-4">
+        <div class="caja h-100">
+            <div class="caja-titulo"><h3>Por categoría</h3></div>
+            <div class="caja-contenido"><div style="position:relative;height:260px;"><canvas id="grafCategoria"></canvas></div></div>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="caja">
+            <div class="caja-titulo"><h3>Quejas por mes</h3></div>
+            <div class="caja-contenido"><div style="position:relative;height:260px;"><canvas id="grafMes"></canvas></div></div>
+        </div>
+    </div>
+</div>
+
+<div class="caja">
+    <div class="caja-titulo">
+        <h3>Quejas recientes</h3>
+    </div>
+    <div class="caja-contenido">
+        <div class="tabla-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Folio</th>
+                        <th>Fecha</th>
+                        <th>Cliente</th>
+                        <th>Categoría</th>
+                        <th>Severidad</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for q in recientes %}
+                    <tr>
+                        <td>{{ q.folio }}</td>
+                        <td>{{ q.fecha.strftime('%d/%m/%Y') if q.fecha else '' }}</td>
+                        <td>{{ q.cliente }}</td>
+                        <td>{{ q.categoria }}</td>
+                        <td>{{ q.severidad }}</td>
+                        <td>{{ q.estado }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" style="text-align:center;padding:30px;color:#9ca3af;">
+                            Aún no hay quejas. Importa un Excel para comenzar.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script id="datos-graficas" type="application/json">{{ (graficas or {})|tojson }}</script>
+<script>
+(function () {
+    const datos = JSON.parse(document.getElementById("datos-graficas").textContent);
+    const colores = ["#D5001C", "#111111", "#6b7280", "#f2a9ac", "#9ca3af", "#8C0615", "#d1d5db"];
+
+    function dibujar(id, tipo, info, opciones) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        info = info || {};
+        const etiquetas = Object.keys(info);
+        const valores = Object.values(info);
+        if (!etiquetas.length) {
+            el.parentElement.parentElement.innerHTML =
+                '<p style="text-align:center;color:#9ca3af;padding:30px 0;">Sin datos todavía</p>';
+            return;
+        }
+        new Chart(el, {
+            type: tipo,
+            data: {
+                labels: etiquetas,
+                datasets: [{
+                    data: valores,
+                    backgroundColor: tipo === "line" ? "rgba(213,0,28,0.15)" : colores,
+                    borderColor: tipo === "line" ? "#D5001C" : "#ffffff",
+                    borderWidth: tipo === "line" ? 2 : 1,
+                    fill: tipo === "line",
+                    tension: 0.3
+                }]
+            },
+            options: Object.assign({
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: tipo === "doughnut" } }
+            }, opciones || {})
+        });
+    }
+
+    const ejeEntero = { scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } };
+
+    dibujar("grafEstado", "doughnut", datos.estado);
+    dibujar("grafSeveridad", "bar", datos.severidad, ejeEntero);
+    dibujar("grafCategoria", "bar", datos.categoria, ejeEntero);
+    dibujar("grafMes", "line", datos.mes, ejeEntero);
+})();
+</script>

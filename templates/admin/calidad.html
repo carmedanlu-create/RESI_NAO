@@ -1,0 +1,843 @@
+{% extends "base.html" %}
+
+{% block title %}Calidad de datos{% endblock %}
+{% block page_title %}Calidad de datos{% endblock %}
+
+{% block content %}
+
+<!-- ENCABEZADO -->
+
+<div class="admin-analisis-banner">
+
+    <span>SIAQ | CONTROL DE INFORMACIÓN</span>
+
+    <h2>Supervisión de calidad de datos</h2>
+
+    <p>
+        Validación, integridad y supervisión de la
+        información registrada en el sistema.
+    </p>
+
+</div>
+
+<!-- INDICADORES -->
+
+<div class="admin-calidad-kpis">
+
+    <div class="admin-analisis-kpi">
+
+        <i class="fas fa-database"></i>
+
+        <span>Registros totales</span>
+
+        <strong>{{ calidad.total }}</strong>
+
+        <small>Quejas en el sistema</small>
+
+    </div>
+
+    <div class="admin-analisis-kpi kpi-rojo">
+
+        <i class="fas fa-copy"></i>
+
+        <span>Registros duplicados</span>
+
+        <strong>{{ calidad.duplicados }}</strong>
+
+        <small>Registros repetidos almacenados</small>
+
+    </div>
+
+    <div class="admin-analisis-kpi kpi-amarillo">
+
+        <i class="fas fa-exclamation-triangle"></i>
+
+        <span>Registros incompletos</span>
+
+        <strong>{{ calidad.incompletos }}</strong>
+
+        <small>Campos obligatorios faltantes</small>
+
+    </div>
+
+    <div class="admin-analisis-kpi kpi-verde">
+
+        <i class="fas fa-shield-alt"></i>
+
+        <span>Registros válidos</span>
+
+        <strong>{{ calidad.validos }}</strong>
+
+        <small>Validación básica aprobada</small>
+
+    </div>
+
+</div>
+
+<!-- INDICES DE CALIDAD -->
+
+<div class="admin-analisis-grid">
+
+    <div class="caja">
+
+        <div class="caja-titulo">
+            <h3>
+                <i class="fas fa-check-circle"></i>
+                Índice de validez
+            </h3>
+        </div>
+
+        <div class="caja-contenido">
+
+            <div class="admin-calidad-porcentaje verde">
+
+                {{ calidad.porcentaje }}%
+
+            </div>
+
+            <div class="admin-calidad-barra">
+
+                <div class="barra-verde" style="width:{{ calidad.porcentaje }}%;">
+                </div>
+
+            </div>
+
+            <p class="admin-calidad-nota">
+
+                Registros que cumplen con los campos
+                obligatorios y no son duplicados excedentes.
+
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="caja">
+
+        <div class="caja-titulo">
+            <h3>
+                <i class="fas fa-chart-pie"></i>
+                Índice de integridad
+            </h3>
+        </div>
+
+        <div class="caja-contenido">
+
+            <div class="admin-calidad-porcentaje rojo">
+
+                {{ calidad.integridad_general }}%
+
+            </div>
+
+            <div class="admin-calidad-barra">
+
+                <div class="barra-roja" style="width:{{ calidad.integridad_general }}%;">
+                </div>
+
+            </div>
+
+            <p class="admin-calidad-nota">
+
+                Porcentaje de campos que contienen
+                información dentro de los registros.
+
+            </p>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- GRAFICAS -->
+
+<div class="admin-analisis-grid">
+
+    <div class="caja">
+
+        <div class="caja-titulo">
+
+            <h3>
+                <i class="fas fa-chart-bar"></i>
+                Integridad por campo
+            </h3>
+
+        </div>
+
+        <div class="caja-contenido">
+
+            <div class="admin-calidad-grafica">
+
+                <canvas id="graficaIntegridad"></canvas>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="caja">
+
+        <div class="caja-titulo">
+
+            <h3>
+                <i class="fas fa-exclamation-circle"></i>
+                Incidencias detectadas
+            </h3>
+
+        </div>
+
+        <div class="caja-contenido">
+
+            <div class="admin-calidad-grafica">
+
+                <canvas id="graficaIncidencias"></canvas>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- DETALLE DE INCIDENCIAS -->
+
+<div class="caja">
+
+    <div class="caja-titulo">
+
+        <h3>
+            <i class="fas fa-clipboard-check"></i>
+            Detalle de incidencias
+        </h3>
+
+    </div>
+
+    <div class="caja-contenido">
+
+        {% set incidencias = [
+
+        ('Campos obligatorios faltantes', calidad.incompletos),
+        ('Registros duplicados', calidad.duplicados),
+        ('Sin descripción', calidad.sin_descripcion),
+        ('Severidad sin clasificar', calidad.sin_severidad),
+        ('Sin correo electrónico', calidad.sin_correo),
+        ('Sin teléfono', calidad.sin_telefono),
+        ('Correos incorrectos', calidad.correos_invalidos),
+        ('Teléfonos incorrectos', calidad.telefonos_invalidos)
+
+        ] %}
+
+        <div class="tabla-scroll">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>Incidencia</th>
+                        <th>Registros afectados</th>
+                        <th>Estado</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for nombre, cantidad in incidencias %}
+
+                    <tr>
+
+                        <td>{{ nombre }}</td>
+
+                        <td>{{ cantidad }}</td>
+
+                        <td>
+
+                            {% if cantidad > 0 %}
+
+                            <span class="admin-calidad-alerta">
+
+                                Requiere revisión
+
+                            </span>
+
+                            {% else %}
+
+                            <span class="admin-calidad-correcto">
+
+                                Sin incidencias
+
+                            </span>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- REGISTROS QUE REQUIEREN REVISION -->
+
+<div class="caja">
+
+    <div class="caja-titulo">
+
+        <h3>
+
+            Registros que requieren revisión
+
+            <span style="color:#6b7280;font-weight:400;">
+
+                ({{ calidad.total_revision }})
+
+            </span>
+
+        </h3>
+
+    </div>
+
+    <div class="caja-contenido">
+
+        <!-- BUSCADOR -->
+
+        <div class="admin-calidad-buscador">
+
+            <i class="fas fa-search"></i>
+
+            <input type="text" id="buscarRegistro" class="form-control"
+                placeholder="Buscar por folio, cliente, orden o incidencia...">
+
+        </div>
+
+        <div class="tabla-scroll">
+
+            <table id="tablaRevision">
+
+                <thead>
+
+                    <tr>
+
+                        <th>Folio</th>
+                        <th>Fecha</th>
+                        <th>Orden</th>
+                        <th>Cliente</th>
+                        <th>Incidencias</th>
+                        <th>Acciones</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for q in calidad.registros_revision %}
+
+                    <tr class="fila-revision">
+
+                        <td>{{ q.folio }}</td>
+
+                        <td>{{ q.fecha or 'Sin fecha' }}</td>
+
+                        <td>{{ q.orden or '—' }}</td>
+
+                        <td>{{ q.cliente or 'Sin cliente' }}</td>
+
+                        <td>
+
+                            {% for error in q.errores %}
+
+                            <span class="admin-calidad-incidencia">
+
+                                {{ error }}
+
+                            </span>
+
+                            {% endfor %}
+
+                        </td>
+
+                        <td>
+
+                            <button type="button" class="boton boton-primero boton-sm" data-folio="{{ q.folio }}"
+                                data-cliente="{{ q.cliente or 'Sin cliente' }}"
+                                data-orden="{{ q.orden or 'Sin orden' }}"
+                                data-descripcion="{{ q.descripcion or 'Sin descripción' }}"
+                                data-correo="{{ q.correo or 'Sin correo' }}"
+                                data-telefono="{{ q.telefono or 'Sin teléfono' }}"
+                                data-severidad="{{ q.severidad or 'Sin asignar' }}"
+                                data-errores="{{ q.errores | join(' | ') }}" onclick="verRegistroCalidad(this)">
+
+                                <i class="fas fa-eye"></i>
+                                Revisar
+
+                            </button>
+
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+
+                        <td colspan="6" style="text-align:center;padding:30px;">
+
+                            No se detectaron registros
+                            que requieran revisión.
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <p id="sinResultados" style="display:none;text-align:center;padding:20px;color:#6b7280;">
+
+            No se encontraron coincidencias.
+
+        </p>
+
+    </div>
+
+</div>
+
+<!-- RECOMENDACIONES -->
+
+<div class="caja">
+
+    <div class="caja-titulo">
+
+        <h3>
+
+            <i class="fas fa-lightbulb"></i>
+            Recomendaciones automáticas
+
+        </h3>
+
+    </div>
+
+    <div class="caja-contenido">
+
+        {% for recomendacion in calidad.recomendaciones %}
+
+        <div class="admin-hallazgo">
+
+            <i class="fas fa-info-circle"></i>
+
+            <span>{{ recomendacion }}</span>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+<!-- REGLAS DE CALIDAD -->
+
+<div class="caja">
+
+    <div class="caja-titulo">
+
+        <h3>Reglas de calidad aplicadas</h3>
+
+    </div>
+
+    <div class="caja-contenido">
+
+        <ul class="admin-calidad-reglas">
+
+            <li>
+                <strong>Duplicados:</strong>
+                registros excedentes con el mismo hash de identificación.
+            </li>
+
+            <li>
+                <strong>Incompletos:</strong>
+                registros sin fecha, cliente u orden.
+            </li>
+
+            <li>
+                <strong>Válidos:</strong>
+                registros con los campos obligatorios
+                y sin duplicidad excedente.
+            </li>
+
+            <li>
+                <strong>Integridad:</strong>
+                proporción de campos que contienen información.
+            </li>
+
+            <li>
+                <strong>Correo electrónico:</strong>
+                comprobación de su formato.
+            </li>
+
+            <li>
+                <strong>Teléfono:</strong>
+                validación de diez dígitos y prefijo mexicano.
+            </li>
+
+            <li>
+                <strong>Severidad:</strong>
+                clasificación baja, media, alta o crítica.
+            </li>
+
+        </ul>
+
+    </div>
+
+</div>
+
+<!-- VENTANA EMERGENTE -->
+
+<div class="modal fade" id="modalRevisionCalidad" tabindex="-1" aria-hidden="true">
+
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title">
+
+                    <i class="fas fa-clipboard-check"></i>
+                    Revisión de registro
+
+                </h5>
+
+                <button type="button" class="btn-close" data-bs-dismiss="modal">
+                </button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+
+                        <label>Folio</label>
+
+                        <div class="admin-calidad-dato" id="revisionFolio"></div>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <label>Orden</label>
+
+                        <div class="admin-calidad-dato" id="revisionOrden"></div>
+
+                    </div>
+
+                    <div class="col-12">
+
+                        <label>Cliente</label>
+
+                        <div class="admin-calidad-dato" id="revisionCliente"></div>
+
+                    </div>
+
+                    <div class="col-12">
+
+                        <label>Descripción</label>
+
+                        <div class="admin-calidad-dato" id="revisionDescripcion"></div>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <label>Correo electrónico</label>
+
+                        <div class="admin-calidad-dato" id="revisionCorreo"></div>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <label>Teléfono</label>
+
+                        <div class="admin-calidad-dato" id="revisionTelefono"></div>
+
+                    </div>
+
+                    <div class="col-12">
+
+                        <label>Severidad</label>
+
+                        <div class="admin-calidad-dato" id="revisionSeveridad"></div>
+
+                    </div>
+
+                    <div class="col-12">
+
+                        <label>Incidencias detectadas</label>
+
+                        <div class="admin-calidad-error" id="revisionErrores"></div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button" class="boton boton-segundo" data-bs-dismiss="modal">
+
+                    Cerrar
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- DATOS PARA LAS GRAFICAS -->
+
+<script id="datosAdminCalidad" type="application/json">
+
+{
+    "integridad": {{ calidad.integridad | tojson }},
+
+    "incidencias": [
+
+        {{ calidad.incompletos }},
+        {{ calidad.duplicados }},
+        {{ calidad.sin_descripcion }},
+        {{ calidad.sin_severidad }},
+        {{ calidad.sin_correo }},
+        {{ calidad.sin_telefono }},
+        {{ calidad.correos_invalidos }},
+        {{ calidad.telefonos_invalidos }}
+
+    ]
+}
+
+</script>
+
+<!-- JAVASCRIPT -->
+
+<script>
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const datos = JSON.parse(
+            document.getElementById("datosAdminCalidad").textContent
+        );
+
+        // BUSCADOR
+
+        const buscador = document.getElementById("buscarRegistro");
+
+        buscador.addEventListener("input", function () {
+
+            const texto = this.value.toLowerCase().trim();
+
+            let visibles = 0;
+
+            document.querySelectorAll(".fila-revision").forEach(fila => {
+
+                const coincide = fila.textContent
+                    .toLowerCase()
+                    .includes(texto);
+
+                fila.style.display = coincide ? "" : "none";
+
+                if (coincide) visibles++;
+
+            });
+
+            document.getElementById("sinResultados").style.display =
+                visibles === 0 && texto ? "block" : "none";
+
+        });
+
+        // GRAFICA DE INTEGRIDAD
+
+        if (typeof Chart === "undefined") {
+
+            console.error("Chart.js no está disponible");
+
+            return;
+
+        }
+
+        new Chart(document.getElementById("graficaIntegridad"), {
+
+            type: "bar",
+
+            data: {
+
+                labels: datos.integridad.map(d => d.campo),
+
+                datasets: [{
+
+                    label: "Integridad (%)",
+
+                    data: datos.integridad.map(d => d.porcentaje),
+
+                    backgroundColor: datos.integridad.map(d =>
+                        d.porcentaje === 100 ? "#198754" :
+                            d.porcentaje >= 80 ? "#eab308" :
+                                "#c90028"
+                    ),
+
+                    borderRadius: 5
+
+                }]
+
+            },
+
+            options: {
+
+                indexAxis: "y",
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                plugins: {
+
+                    legend: { display: false }
+
+                },
+
+                scales: {
+
+                    x: {
+
+                        beginAtZero: true,
+
+                        max: 100,
+
+                        ticks: {
+
+                            callback: value => value + "%"
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+        });
+
+        // GRAFICA DE INCIDENCIAS
+
+        new Chart(document.getElementById("graficaIncidencias"), {
+
+            type: "bar",
+
+            data: {
+
+                labels: [
+
+                    "Incompletos",
+                    "Duplicados",
+                    "Sin descripción",
+                    "Sin severidad",
+                    "Sin correo",
+                    "Sin teléfono",
+                    "Correo inválido",
+                    "Teléfono inválido"
+
+                ],
+
+                datasets: [{
+
+                    label: "Registros afectados",
+
+                    data: datos.incidencias,
+
+                    backgroundColor: "#c90028",
+
+                    borderRadius: 5
+
+                }]
+
+            },
+
+            options: {
+
+                indexAxis: "y",
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                plugins: {
+
+                    legend: { display: false }
+
+                },
+
+                scales: {
+
+                    x: {
+
+                        beginAtZero: true,
+
+                        ticks: { precision: 0 }
+
+                    }
+
+                }
+
+            }
+
+        });
+
+    });
+
+    // MOSTRAR DETALLE DEL REGISTRO
+
+    function verRegistroCalidad(boton) {
+
+        const datos = boton.dataset;
+        document.getElementById("revisionFolio").textContent = datos.folio;
+        document.getElementById("revisionOrden").textContent = datos.orden;
+        document.getElementById("revisionCliente").textContent = datos.cliente;
+        document.getElementById("revisionDescripcion").textContent = datos.descripcion;
+        document.getElementById("revisionCorreo").textContent = datos.correo;
+        document.getElementById("revisionTelefono").textContent = datos.telefono;
+        document.getElementById("revisionSeveridad").textContent = datos.severidad;
+        document.getElementById("revisionErrores").textContent = datos.errores;
+        bootstrap.Modal.getOrCreateInstance(
+            document.getElementById("modalRevisionCalidad")
+        ).show();
+
+    }
+
+</script>
+
+{% endblock %}

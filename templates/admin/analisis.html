@@ -1,0 +1,468 @@
+
+{% extends "base.html" %}
+
+{% block title %}Análisis de quejas{% endblock %}
+{% block page_title %}Análisis de quejas{% endblock %}
+
+{% block content %}
+
+<!-- ENCABEZADO -->
+
+<div class="admin-analisis-banner">
+
+    <span>SIAQ | INTELIGENCIA DE DATOS</span>
+
+    <h2>Análisis general de quejas</h2>
+
+    <p>
+        Supervisión de indicadores, comportamiento de las quejas
+        y detección de áreas de oportunidad.
+    </p>
+
+</div>
+
+<!-- FILTROS -->
+
+<div class="caja">
+
+    <div class="caja-titulo">
+        <h3>
+            <i class="fas fa-filter"></i>
+            Filtros de análisis
+        </h3>
+    </div>
+
+    <div class="caja-contenido">
+
+        <form method="GET"
+              action="{{ url_for('admin_analisis') }}">
+
+            <div class="row g-3 align-items-end">
+
+                <div class="col-md-2">
+
+                    <label class="form-label">Fecha inicial</label>
+
+                    <input type="date"
+                           name="fecha_inicio"
+                           class="form-control"
+                           value="{{ filtros.fecha_inicio }}">
+
+                </div>
+
+                <div class="col-md-2">
+
+                    <label class="form-label">Fecha final</label>
+
+                    <input type="date"
+                           name="fecha_fin"
+                           class="form-control"
+                           value="{{ filtros.fecha_fin }}">
+
+                </div>
+
+                <div class="col-md-2">
+
+                    <label class="form-label">Área</label>
+
+                    <select name="area" class="form-select">
+
+                        <option value="">Todas</option>
+
+                        {% for area in areas %}
+
+                        <option value="{{ area }}"
+                            {% if filtros.area == area %}
+                                selected
+                            {% endif %}>
+
+                            {{ area }}
+
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-2">
+
+                    <label class="form-label">Severidad</label>
+
+                    <select name="severidad" class="form-select">
+
+                        <option value="">Todas</option>
+
+                        {% for nivel in ['Crítica', 'Alta', 'Media', 'Baja'] %}
+
+                        <option value="{{ nivel }}"
+                            {% if filtros.severidad == nivel %}
+                                selected
+                            {% endif %}>
+
+                            {{ nivel }}
+
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-2">
+
+                    <label class="form-label">Estado</label>
+
+                    <select name="estado" class="form-select">
+
+                        <option value="">Todos</option>
+
+                        {% for estado in ['Pendiente', 'En proceso', 'Resuelta'] %}
+
+                        <option value="{{ estado }}"
+                            {% if filtros.estado == estado %}
+                                selected
+                            {% endif %}>
+
+                            {{ estado }}
+
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-2 d-flex gap-2">
+
+                    <button type="submit"
+                            class="boton boton-primero">
+
+                        <i class="fas fa-search"></i>
+                        Filtrar
+
+                    </button>
+
+                    <a href="{{ url_for('admin_analisis') }}"
+                       class="boton boton-segundo">
+
+                        <i class="fas fa-redo"></i>
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<!-- INDICADORES -->
+
+<div class="admin-analisis-kpis">
+
+    <div class="admin-analisis-kpi">
+        <i class="fas fa-clipboard-list"></i>
+        <span>Quejas registradas</span>
+        <strong>{{ indicadores.total }}</strong>
+    </div>
+
+    <div class="admin-analisis-kpi kpi-verde">
+        <i class="fas fa-check-circle"></i>
+        <span>Quejas resueltas</span>
+        <strong>{{ indicadores.resueltas }}</strong>
+    </div>
+
+    <div class="admin-analisis-kpi kpi-amarillo">
+        <i class="fas fa-clock"></i>
+        <span>Quejas pendientes</span>
+        <strong>{{ indicadores.pendientes }}</strong>
+    </div>
+
+    <div class="admin-analisis-kpi kpi-azul">
+        <i class="fas fa-sync-alt"></i>
+        <span>En proceso</span>
+        <strong>{{ indicadores.en_proceso }}</strong>
+    </div>
+
+    <div class="admin-analisis-kpi kpi-rojo">
+        <i class="fas fa-exclamation-triangle"></i>
+        <span>Prioritarias sin resolver</span>
+        <strong>{{ indicadores.prioritarias }}</strong>
+    </div>
+
+    <div class="admin-analisis-kpi kpi-verde">
+        <i class="fas fa-chart-line"></i>
+        <span>Tasa de resolución</span>
+        <strong>{{ indicadores.porcentaje }}%</strong>
+    </div>
+
+</div>
+
+<!-- GRAFICAS -->
+
+<div class="admin-analisis-grid">
+
+    {% set paneles = [
+        ('graficaArea', 'Áreas con mayor número de quejas', 'fa-building'),
+        ('graficaMotivo', 'Motivos más frecuentes', 'fa-search'),
+        ('graficaMes', 'Tendencia mensual de quejas', 'fa-chart-line'),
+        ('graficaSeveridad', 'Distribución por severidad', 'fa-exclamation-circle'),
+        ('graficaCategoria', 'Quejas por categoría', 'fa-tags'),
+        ('graficaEstado', 'Estado de las quejas', 'fa-tasks'),
+        ('graficaModelo', 'Modelos con mayor número de quejas', 'fa-car'),
+        ('graficaAsesor', 'Quejas registradas por asesor', 'fa-users')
+    ] %}
+
+    {% for id, titulo, icono in paneles %}
+
+    <div class="caja">
+
+        <div class="caja-titulo">
+
+            <h3>
+                <i class="fas {{ icono }}"></i>
+                {{ titulo }}
+            </h3>
+
+        </div>
+
+        <div class="caja-contenido">
+
+            <div class="admin-grafica">
+                <canvas id="{{ id }}"></canvas>
+            </div>
+
+            {% if id == 'graficaMotivo' %}
+
+            <small class="admin-analisis-nota">
+                Clasificación mediante palabras clave.
+                Una queja puede pertenecer a varios motivos.
+            </small>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    {% endfor %}
+
+</div>
+
+<!-- HALLAZGOS AUTOMATICOS -->
+
+<div class="caja">
+
+    <div class="caja-titulo">
+
+        <h3>
+            <i class="fas fa-lightbulb"></i>
+            Hallazgos automáticos
+        </h3>
+
+    </div>
+
+    <div class="caja-contenido">
+
+        {% for hallazgo in hallazgos %}
+
+        <div class="admin-hallazgo">
+
+            <i class="fas fa-info-circle"></i>
+
+            <span>{{ hallazgo }}</span>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+<!-- DATOS DE PYTHON -->
+
+<script id="datosAdminAnalisis" type="application/json">
+    {{ graficas | tojson }}
+</script>
+
+<!-- CHART JS -->
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const datos = JSON.parse(
+        document.getElementById("datosAdminAnalisis").textContent
+    );
+
+    const colores = [
+        "#c90028",
+        "#171717",
+        "#6b7280",
+        "#2563eb",
+        "#198754",
+        "#f59e0b",
+        "#9333ea",
+        "#0891b2",
+        "#ea580c",
+        "#9ca3af"
+    ];
+
+    function crearGrafica(id, tipo, informacion, horizontal = false) {
+
+        const canvas = document.getElementById(id);
+
+        if (!canvas) return;
+
+        if (!informacion.labels.length) {
+
+            const mensaje = document.createElement("p");
+
+            mensaje.className = "admin-grafica-vacia";
+            mensaje.textContent = "Sin datos disponibles";
+
+            canvas.replaceWith(mensaje);
+
+            return;
+
+        }
+
+        const circular = ["doughnut", "pie"].includes(tipo);
+
+        const opciones = {
+
+            responsive: true,
+
+            maintainAspectRatio: false,
+
+            plugins: {
+
+                legend: {
+                    display: circular,
+                    position: "bottom"
+                }
+
+            }
+
+        };
+
+        if (!circular) {
+
+            opciones.indexAxis = horizontal ? "y" : "x";
+
+            opciones.scales = horizontal ? {
+
+                x: {
+                    beginAtZero: true,
+                    ticks: { precision: 0 }
+                }
+
+            } : {
+
+                y: {
+                    beginAtZero: true,
+                    ticks: { precision: 0 }
+                }
+
+            };
+
+        }
+
+        let fondos = informacion.labels.map(
+            (_, i) => colores[i % colores.length]
+        );
+
+        if (id === "graficaSeveridad") {
+
+            const niveles = {
+                "crítica": "#b91c1c",
+                "critica": "#b91c1c",
+                "alta": "#ea580c",
+                "media": "#eab308",
+                "baja": "#198754"
+            };
+
+            fondos = informacion.labels.map(
+                nivel => niveles[nivel.toLowerCase()] || "#9ca3af"
+            );
+
+        }
+
+        if (id === "graficaEstado") {
+
+            const estados = {
+                "resuelta": "#198754",
+                "cerrada": "#198754",
+                "pendiente": "#eab308",
+                "abierta": "#eab308",
+                "en proceso": "#2563eb"
+            };
+
+            fondos = informacion.labels.map(
+                estado => estados[estado.toLowerCase()] || "#9ca3af"
+            );
+
+        }
+
+        new Chart(canvas, {
+
+            type: tipo,
+
+            data: {
+
+                labels: informacion.labels,
+
+                datasets: [{
+
+                    label: "Quejas",
+
+                    data: informacion.values,
+
+                    backgroundColor: tipo === "line"
+                        ? "rgba(201, 0, 40, 0.10)"
+                        : fondos,
+
+                    borderColor: tipo === "line"
+                        ? "#c90028"
+                        : "#ffffff",
+
+                    borderWidth: tipo === "line" ? 3 : 1,
+
+                    borderRadius: tipo === "bar" ? 5 : 0,
+
+                    tension: 0.3,
+
+                    fill: tipo === "line"
+
+                }]
+
+            },
+
+            options: opciones
+
+        });
+
+    }
+
+    crearGrafica("graficaArea", "bar", datos.area, true);
+    crearGrafica("graficaMotivo", "bar", datos.motivo, true);
+    crearGrafica("graficaMes", "line", datos.mes);
+    crearGrafica("graficaSeveridad", "doughnut", datos.severidad);
+    crearGrafica("graficaCategoria", "bar", datos.categoria);
+    crearGrafica("graficaEstado", "doughnut", datos.estado);
+    crearGrafica("graficaModelo", "bar", datos.modelo, true);
+    crearGrafica("graficaAsesor", "bar", datos.asesor, true);
+
+});
+
+</script>
+
+{% endblock %}

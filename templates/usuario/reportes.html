@@ -1,0 +1,746 @@
+
+{% extends "base.html" %}
+
+{% block title %}Reportes{% endblock %}
+{% block page_title %}Reportes{% endblock %}
+
+{% block content %}
+
+<div class="reportes-contenedor">
+
+    <!-- ENCABEZADO -->
+
+    <div class="reportes-encabezado">
+
+        <div>
+            <span class="reportes-etiqueta">
+                SIAQ | INTELIGENCIA DE DATOS
+            </span>
+
+            <h2>Reporte general de quejas</h2>
+
+            <p>
+                Consulta los principales indicadores,
+                áreas de oportunidad y motivos de
+                inconformidad de los clientes.
+            </p>
+        </div>
+
+        <button type="button"
+                class="reportes-boton"
+                onclick="window.print()">
+            Imprimir reporte
+        </button>
+
+    </div>
+
+    <!-- FILTROS -->
+
+    <div class="reportes-panel reportes-filtros">
+
+        <h3>Filtros del reporte</h3>
+
+        <form method="GET"
+            action="{{ url_for('usuario_reportes') }}">
+
+            <div class="reportes-filtros-grid">
+
+                <div>
+                    <label>Fecha inicial</label>
+
+                    <input type="date"
+                        name="fecha_inicio"
+                        value="{{ reportes.filtros.fecha_inicio }}">
+                </div>
+
+                <div>
+                    <label>Fecha final</label>
+
+                    <input type="date"
+                        name="fecha_fin"
+                        value="{{ reportes.filtros.fecha_fin }}">
+                </div>
+
+                <div>
+                    <label>Área / Agencia</label>
+
+                    <select name="area">
+
+                        <option value="">Todas</option>
+
+                        {% for area in reportes.areas_disponibles %}
+
+                        <option value="{{ area }}"
+                            {% if reportes.filtros.area == area %}
+                                selected
+                            {% endif %}>
+
+                            {{ area }}
+
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+                </div>
+
+                <div>
+                    <label>Severidad</label>
+
+                    <select name="severidad">
+
+                        <option value="">Todas</option>
+
+                        {% for nivel in ["Baja", "Media", "Alta", "Crítica"] %}
+
+                        <option value="{{ nivel }}"
+                            {% if reportes.filtros.severidad == nivel %}
+                                selected
+                            {% endif %}>
+
+                            {{ nivel }}
+
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+                </div>
+
+                <div>
+                    <label>Estado</label>
+
+                    <select name="estado">
+
+                        <option value="">Todos</option>
+
+                        {% for estado in ["Pendiente", "En proceso", "Resuelta"] %}
+
+                        <option value="{{ estado }}"
+                            {% if reportes.filtros.estado == estado %}
+                                selected
+                            {% endif %}>
+
+                            {{ estado }}
+
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="reportes-acciones">
+
+                <button type="submit"
+                        class="reportes-boton">
+                    Generar reporte
+                </button>
+
+                <a href="{{ url_for('usuario_reportes') }}"
+                    class="reportes-boton-secundario">
+                    Limpiar filtros
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+    <!-- INDICADORES -->
+
+    <div class="reportes-kpis">
+
+        <div class="reportes-kpi">
+            <span>Total de quejas</span>
+            <strong>{{ reportes.total }}</strong>
+            <small>Registros encontrados</small>
+        </div>
+
+        <div class="reportes-kpi kpi-verde">
+            <span>Quejas resueltas</span>
+            <strong>{{ reportes.resueltas }}</strong>
+            <small>Atención finalizada</small>
+        </div>
+
+        <div class="reportes-kpi kpi-amarillo">
+            <span>Quejas pendientes</span>
+            <strong>{{ reportes.pendientes }}</strong>
+            <small>Requieren seguimiento</small>
+        </div>
+
+        <div class="reportes-kpi kpi-azul">
+            <span>En proceso</span>
+            <strong>{{ reportes.en_proceso }}</strong>
+            <small>Actualmente en atención</small>
+        </div>
+
+        <div class="reportes-kpi kpi-rojo">
+            <span>Quejas prioritarias</span>
+            <strong>{{ reportes.prioritarias }}</strong>
+            <small>Severidad alta o crítica</small>
+        </div>
+
+        <div class="reportes-kpi kpi-verde">
+            <span>Índice de resolución</span>
+            <strong>{{ reportes.porcentaje }}%</strong>
+            <small>Quejas solucionadas</small>
+        </div>
+
+    </div>
+
+    {% if reportes.total == 0 %}
+
+    <div class="reportes-panel">
+        <h3>No se encontraron registros</h3>
+        <p>
+            Modifica los filtros o importa nuevas quejas
+            para generar el reporte.
+        </p>
+    </div>
+
+    {% endif %}
+
+    <!-- GRÁFICAS PRINCIPALES -->
+
+    <div class="reportes-grid">
+
+        <div class="reportes-panel">
+
+            <h3>Áreas con mayor número de quejas</h3>
+
+            <p class="reportes-descripcion">
+                Clasificación de mayor a menor.
+            </p>
+
+            <div class="reportes-grafica reportes-grafica-grande">
+                <canvas id="graficaAreas"></canvas>
+            </div>
+
+        </div>
+
+        <div class="reportes-panel">
+
+            <h3>Principales motivos de inconformidad</h3>
+
+            <p class="reportes-descripcion">
+                Clasificación automática de las descripciones.
+            </p>
+
+            <div class="reportes-grafica reportes-grafica-grande">
+                <canvas id="graficaMotivos"></canvas>
+            </div>
+
+        </div>
+
+        <div class="reportes-panel reportes-ancho-completo">
+
+            <h3>Comportamiento mensual de las quejas</h3>
+
+            <p class="reportes-descripcion">
+                Evolución de los registros a través del tiempo.
+            </p>
+
+            <div class="reportes-grafica">
+                <canvas id="graficaMeses"></canvas>
+            </div>
+
+        </div>
+
+        <div class="reportes-panel">
+
+            <h3>Distribución por severidad</h3>
+
+            <div class="reportes-grafica">
+                <canvas id="graficaSeveridad"></canvas>
+            </div>
+
+        </div>
+
+        <div class="reportes-panel">
+
+            <h3>Estado de las quejas</h3>
+
+            <div class="reportes-grafica">
+                <canvas id="graficaEstado"></canvas>
+            </div>
+
+        </div>
+
+        <div class="reportes-panel">
+
+            <h3>Quejas relacionadas con asesores</h3>
+
+            <p class="reportes-descripcion">
+                Los 10 asesores con más registros asociados.
+            </p>
+
+            <div class="reportes-grafica reportes-grafica-grande">
+                <canvas id="graficaAsesores"></canvas>
+            </div>
+
+        </div>
+
+        <div class="reportes-panel">
+
+            <h3>Modelos con mayor número de quejas</h3>
+
+            <p class="reportes-descripcion">
+                Los 10 modelos con más reportes.
+            </p>
+
+            <div class="reportes-grafica reportes-grafica-grande">
+                <canvas id="graficaModelos"></canvas>
+            </div>
+
+        </div>
+
+        <div class="reportes-panel reportes-ancho-completo">
+
+            <h3>Quejas por categoría registrada</h3>
+
+            <div class="reportes-grafica">
+                <canvas id="graficaCategorias"></canvas>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- RANKING DE ÁREAS -->
+
+    <div class="reportes-panel">
+
+        <h3>Ranking de áreas con mayor número de quejas</h3>
+
+        <div class="reportes-tabla-scroll">
+
+            <table class="reportes-tabla">
+
+                <thead>
+                    <tr>
+                        <th>Posición</th>
+                        <th>Área / Agencia</th>
+                        <th>Total de quejas</th>
+                        <th>Participación</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for fila in reportes.ranking_areas %}
+
+                    <tr>
+
+                        <td>
+                            <span class="reportes-posicion">
+                                {{ fila.posicion }}
+                            </span>
+                        </td>
+
+                        <td>{{ fila.nombre }}</td>
+
+                        <td>{{ fila.cantidad }}</td>
+
+                        <td>
+
+                            <div class="reportes-barra">
+
+                                <div class="reportes-barra-valor"
+                                    style="width: {{ fila.porcentaje }}%;">
+                                </div>
+
+                            </div>
+
+                            {{ fila.porcentaje }}%
+
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="4">
+                            No hay información disponible.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <!-- RANKING DE MOTIVOS -->
+
+    <div class="reportes-panel">
+
+        <h3>Ranking de motivos de inconformidad</h3>
+
+        <div class="reportes-tabla-scroll">
+
+            <table class="reportes-tabla">
+
+                <thead>
+                    <tr>
+                        <th>Posición</th>
+                        <th>Motivo</th>
+                        <th>Frecuencia</th>
+                        <th>Participación</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for fila in reportes.ranking_motivos %}
+
+                    <tr>
+
+                        <td>
+                            <span class="reportes-posicion">
+                                {{ fila.posicion }}
+                            </span>
+                        </td>
+
+                        <td>{{ fila.nombre }}</td>
+
+                        <td>{{ fila.cantidad }}</td>
+
+                        <td>
+
+                            <div class="reportes-barra">
+
+                                <div class="reportes-barra-valor"
+                                    style="width: {{ fila.porcentaje }}%;">
+                                </div>
+
+                            </div>
+
+                            {{ fila.porcentaje }}%
+
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="4">
+                            No hay información disponible.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <!-- CONCLUSIONES -->
+
+    <div class="reportes-panel reportes-conclusiones">
+
+        <h3>Conclusiones del reporte</h3>
+
+        {% if reportes.total > 0 %}
+
+        <div class="reportes-conclusion">
+
+            <h4>Área con mayor número de quejas</h4>
+
+            <p>
+                El área o agencia
+                <strong>
+                    {{ reportes.conclusiones.area_principal }}
+                </strong>
+                presenta
+                <strong>
+                    {{ reportes.conclusiones.cantidad_area }}
+                </strong>
+                quejas, representando el
+                <strong>
+                    {{ reportes.conclusiones.porcentaje_area }}%
+                </strong>
+                del total analizado.
+            </p>
+
+        </div>
+
+        <div class="reportes-conclusion">
+
+            <h4>Principal motivo de inconformidad</h4>
+
+            <p>
+                El motivo identificado con mayor frecuencia es
+                <strong>
+                    {{ reportes.conclusiones.motivo_principal }}
+                </strong>,
+                con
+                {{ reportes.conclusiones.cantidad_motivo }}
+                registros asociados.
+            </p>
+
+            <p>
+                Quejas sin clasificación automática:
+                <strong>
+                    {{ reportes.conclusiones.sin_clasificar }}
+                </strong>.
+            </p>
+
+        </div>
+
+        <div class="reportes-conclusion">
+
+            <h4>Eficiencia en la resolución</h4>
+
+            <p>
+                Actualmente se ha resuelto el
+                <strong>{{ reportes.porcentaje }}%</strong>
+                de las quejas del periodo consultado.
+            </p>
+
+        </div>
+
+        <div class="reportes-conclusion">
+
+            <h4>Recomendaciones</h4>
+
+            <p>
+                Revisar los procesos del área con mayor
+                concentración de quejas, investigar las
+                causas de los principales motivos de
+                inconformidad y dar seguimiento a los
+                registros de severidad alta y crítica.
+            </p>
+
+        </div>
+
+        {% else %}
+
+        <p>
+            No existen suficientes datos para generar conclusiones.
+        </p>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+<!-- DATOS PARA JAVASCRIPT -->
+
+<script id="datosReportes" type="application/json">
+    {{ reportes.graficas | tojson }}
+</script>
+
+<!-- CHART.JS -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const datos = JSON.parse(
+        document.getElementById("datosReportes").textContent
+    );
+
+    const colores = [
+        "#c90028",
+        "#242424",
+        "#737373",
+        "#a3a3a3",
+        "#e05252",
+        "#525252",
+        "#b91c1c",
+        "#d4d4d4"
+    ];
+
+    function crearBarras(id, informacion) {
+
+        const canvas = document.getElementById(id);
+
+        canvas.parentElement.style.height =
+            Math.max(300, informacion.labels.length * 38 + 60)
+            + "px";
+
+        new Chart(canvas, {
+
+            type: "bar",
+
+            data: {
+                labels: informacion.labels,
+
+                datasets: [{
+                    label: "Número de quejas",
+                    data: informacion.values,
+                    backgroundColor: informacion.values.map(
+                        (_, i) => i === 0 ? "#c90028" : "#262626"
+                    ),
+                    borderRadius: 5
+                }]
+            },
+
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                maintainAspectRatio: false,
+
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0
+                        }
+                    }
+                }
+            }
+
+        });
+
+    }
+
+    function crearDona(id, informacion, paleta) {
+
+        new Chart(document.getElementById(id), {
+
+            type: "doughnut",
+
+            data: {
+                labels: informacion.labels,
+
+                datasets: [{
+                    data: informacion.values,
+                    backgroundColor: paleta,
+                    borderWidth: 2,
+                    borderColor: "#ffffff"
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: "65%",
+
+                plugins: {
+                    legend: {
+                        position: "bottom"
+                    }
+                }
+            }
+
+        });
+
+    }
+
+    function colorSeveridad(nombre) {
+
+        const nivel = nombre.toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+
+        const mapa = {
+            "baja": "#16a34a",
+            "media": "#eab308",
+            "alta": "#ef4444",
+            "critica": "#991b1b"
+        };
+
+        return mapa[nivel] || "#9ca3af";
+
+    }
+
+    function colorEstado(nombre) {
+
+        const mapa = {
+            "resuelta": "#16a34a",
+            "resuelto": "#16a34a",
+            "pendiente": "#eab308",
+            "en proceso": "#2563eb"
+        };
+
+        return mapa[nombre.toLowerCase()] || "#9ca3af";
+
+    }
+
+    crearBarras("graficaAreas", datos.areas);
+
+    crearBarras("graficaMotivos", datos.motivos);
+
+    crearBarras("graficaAsesores", datos.asesores);
+
+    crearBarras("graficaModelos", datos.modelos);
+
+    crearBarras("graficaCategorias", datos.categorias);
+
+    crearDona(
+        "graficaSeveridad",
+        datos.severidad,
+        datos.severidad.labels.map(colorSeveridad)
+    );
+
+    crearDona(
+        "graficaEstado",
+        datos.estado,
+        datos.estado.labels.map(colorEstado)
+    );
+
+    new Chart(document.getElementById("graficaMeses"), {
+
+        type: "line",
+
+        data: {
+            labels: datos.meses.labels,
+
+            datasets: [{
+                label: "Quejas registradas",
+                data: datos.meses.values,
+                borderColor: "#c90028",
+                backgroundColor: "rgba(201, 0, 40, 0.10)",
+                pointBackgroundColor: "#c90028",
+                pointRadius: 5,
+                borderWidth: 3,
+                tension: 0.3,
+                fill: true
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            }
+        }
+
+    });
+
+});
+
+</script>
+
+{% endblock %}

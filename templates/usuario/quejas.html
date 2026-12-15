@@ -1,0 +1,453 @@
+{% extends "base.html" %}
+{% block title %}Quejas{% endblock %}
+{% block page_title %}Consulta de quejas{% endblock %}
+
+{% block content %}
+
+<div class="caja">
+    <div class="caja-titulo">
+        <h3>Quejas registradas ({{ quejas|length }})</h3>
+    </div>
+
+    <div class="caja-contenido">
+        <div class="tabla-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Fecha</th>
+                        <th>Cliente</th>
+                        <th>Descripción</th>
+                        <th>Categoría</th>
+                        <th>Área</th>
+                        <th>Severidad</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for q in quejas %}
+                    <tr>
+                        <td>{{ q.folio }}</td>
+                        <td>{{ q.fecha }}</td>
+                        <td>{{ q.cliente }}</td>
+
+                        <td>
+                            {{ (q.descripcion or '')[:70] }}
+                            {% if q.descripcion and q.descripcion|length > 70 %}
+                            …
+                            {% endif %}
+                        </td>
+
+                        <td>{{ q.categoria }}</td>
+                        <td>{{ q.area }}</td>
+
+                        <td>
+
+                            {% set nivel = (q.severidad or '')|trim|lower %}
+
+                            {% if nivel in ['crítica', 'critica'] %}
+
+                            <span class="severidad-critica">
+                                Crítica
+                            </span>
+
+                            {% elif nivel == 'alta' %}
+
+                            <span class="severidad-alta">
+                                Alta
+                            </span>
+
+                            {% elif nivel == 'media' %}
+
+                            <span class="severidad-media">
+                                Media
+                            </span>
+
+                            {% elif nivel == 'baja' %}
+
+                            <span class="severidad-baja">
+                                Baja
+                            </span>
+
+                            {% else %}
+
+                            <span class="severidad-sin-asignar">
+                                Sin asignar
+                            </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- ESTADO DE LA QUEJA -->
+                        <td>
+                            {% if q.estado == 'Resuelta' %}
+                            <span class="estado-resuelta">
+                                Resuelta
+                            </span>
+                            {% else %}
+                            <span class="estado-pendiente">
+                                {{ q.estado or 'Pendiente' }}
+                            </span>
+                            {% endif %}
+                        </td>
+
+                        <!-- BOTONES DE ACCIONES -->
+                        <td>
+
+                            <button type="button"
+                                class="{% if q.estado == 'Resuelta' %}btn-reabrir{% else %}btn-resolver{% endif %}"
+                                data-folio="{{ q.folio }}"
+                                data-fecha="{{ q.fecha.strftime('%d/%m/%Y') if q.fecha else 'Sin fecha' }}"
+                                data-cliente="{{ q.cliente or 'Sin cliente' }}"
+                                data-estado="{{ q.estado or 'Pendiente' }}"
+                                data-url="{{ url_for('cambiar_estado_queja', folio=q.folio) }}"
+                                onclick="abrirModal(this)">
+
+                                {% if q.estado == 'Resuelta' %}
+                                ↻ Reabrir
+                                {% else %}
+                                ✓ Resolver
+                                {% endif %}
+
+                            </button>
+                        </td>
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="9" style="text-align:center;padding:40px;color:#9ca3af;">
+                            No hay quejas. Importa un Excel para comenzar.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- VENTANA EMERGENTE DE RESOLUCIÓN -->
+
+<div id="modalQueja" class="modal-queja">
+
+    <div class="modal-contenido">
+
+        <div class="modal-encabezado">
+            <h3 id="modalTitulo">Resolución de queja</h3>
+
+            <button type="button" class="modal-cerrar" onclick="cerrarModal()">
+                &times;
+            </button>
+        </div>
+
+        <div class="modal-cuerpo">
+
+            <div class="modal-icono" id="modalIcono">
+                ✓
+            </div>
+
+            <h3 id="modalPregunta">
+                ¿La queja ya fue solucionada?
+            </h3>
+
+            <div class="modal-informacion">
+
+                <div class="modal-dato">
+                    <label>ID DE LA QUEJA</label>
+                    <strong id="modalFolio"></strong>
+                </div>
+
+                <div class="modal-dato">
+                    <label>FECHA DE LA QUEJA</label>
+                    <strong id="modalFecha"></strong>
+                </div>
+
+                <div class="modal-dato">
+                    <label>NOMBRE DEL CLIENTE</label>
+                    <strong id="modalCliente"></strong>
+                </div>
+
+                <div class="modal-dato">
+                    <label>ESTADO ACTUAL</label>
+                    <strong id="modalEstado"></strong>
+                </div>
+
+            </div>
+
+            <p class="modal-aviso">
+                Al confirmar, se actualizará el estado
+                de la queja en el sistema SIAQ.
+            </p>
+
+            <form id="formEstado" method="POST">
+
+                <input type="hidden" name="csrf_token" value="{{ session.get('csrf_quejas') }}">
+
+                <input type="hidden" name="estado" id="nuevoEstado">
+
+                <!-- COMENTARIOS DE RESOLUCIÓN -->
+
+                <div id="seccionComentario" class="seccion-comentario">
+
+                    <label for="comentarioResolucion">
+                        <span id="tituloComentario">
+                            Comentarios de resolución
+                        </span>
+                        <span style="color: red;">*</span>
+                    </label>
+
+                    <textarea id="comentarioResolucion" name="comentario_resolucion" rows="5" minlength="10"
+                        maxlength="2000" placeholder="Describe las acciones realizadas para solucionar la queja..."
+                        oninput="actualizarContador()" required></textarea>
+
+                    <div class="contador-comentario">
+                        <small>Mínimo 10 caracteres.</small>
+
+                        <small>
+                            <span id="contadorCaracteres">0</span>/2000
+                        </small>
+                    </div>
+
+                    <div class="datos-resolucion">
+
+                        <div class="dato-resolucion">
+                            <label>Responsable de resolución</label>
+                            <strong>
+                                {{ session.get('nombre', 'Usuario SIAQ') }}
+                            </strong>
+                        </div>
+
+                        <div class="dato-resolucion">
+                            <label>Fecha de resolución</label>
+                            <strong>Registro automático</strong>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="modal-botones">
+
+                    <button type="button" class="btn-cancelar" onclick="cerrarModal()">
+                        Cancelar
+                    </button>
+
+                    <button type="submit" class="btn-resolver" id="btnConfirmar">
+                        Confirmar resolución
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+    // ACTUALIZAR CONTADOR DE CARACTERES
+
+    function actualizarContador() {
+
+        const comentario = document.getElementById(
+            "comentarioResolucion"
+        );
+
+        const contador = document.getElementById(
+            "contadorCaracteres"
+        );
+
+        contador.textContent = comentario.value.length;
+
+    }
+
+
+    // ABRIR VENTANA EMERGENTE
+
+    function abrirModal(boton) {
+
+        const folio = boton.dataset.folio;
+        const fecha = boton.dataset.fecha;
+        const cliente = boton.dataset.cliente;
+        const estado = boton.dataset.estado;
+        const url = boton.dataset.url;
+
+        // MOSTRAR INFORMACIÓN DE LA QUEJA
+
+        document.getElementById("modalFolio").textContent =
+            folio;
+
+        document.getElementById("modalFecha").textContent =
+            fecha;
+
+        document.getElementById("modalCliente").textContent =
+            cliente || "Sin cliente";
+
+        document.getElementById("modalEstado").textContent =
+            estado;
+
+        // CONFIGURAR FORMULARIO
+
+        document.getElementById("formEstado").action =
+            url;
+
+        const titulo =
+            document.getElementById("modalTitulo");
+
+        const pregunta =
+            document.getElementById("modalPregunta");
+
+        const confirmar =
+            document.getElementById("btnConfirmar");
+
+        const icono =
+            document.getElementById("modalIcono");
+
+        const seccionComentario =
+            document.getElementById("seccionComentario");
+
+        const comentario =
+            document.getElementById("comentarioResolucion");
+
+        // LIMPIAR COMENTARIO ANTERIOR
+
+        comentario.value = "";
+
+        actualizarContador();
+
+        // REABRIR QUEJA
+
+        if (estado === "Resuelta") {
+
+            document.getElementById("tituloComentario").textContent =
+                "Motivo de reapertura";
+
+            titulo.textContent =
+                "Reabrir queja";
+
+            pregunta.textContent =
+                "¿Deseas reabrir esta queja?";
+
+            document.getElementById("nuevoEstado").value =
+                "Pendiente";
+
+            confirmar.textContent =
+                "Confirmar reapertura";
+
+            confirmar.className =
+                "btn-reabrir";
+
+            icono.textContent = "↻";
+
+            icono.style.background = "#fee2e2";
+
+            icono.style.color = "#dc3545";
+
+            // OCULTAR COMENTARIO
+
+            seccionComentario.style.display = "block";
+            comentario.required = true;
+            comentario.disabled = false;
+
+            comentario.placeholder =
+                "Describe el motivo por el cual se reabre la queja...";
+
+        } else {
+
+            document.getElementById("tituloComentario").textContent =
+                "Comentarios de resolución";
+
+            comentario.placeholder =
+                "Describe las acciones realizadas para solucionar la queja...";
+
+            // RESOLVER QUEJA
+
+            titulo.textContent =
+                "Resolución de queja";
+
+            pregunta.textContent =
+                "¿La queja ya fue solucionada?";
+
+            document.getElementById("nuevoEstado").value =
+                "Resuelta";
+
+            confirmar.textContent =
+                "Confirmar resolución";
+
+            confirmar.className =
+                "btn-resolver";
+
+            icono.textContent = "✓";
+
+            icono.style.background = "#d1e7dd";
+
+            icono.style.color = "#198754";
+
+            // MOSTRAR COMENTARIO
+
+            seccionComentario.style.display = "block";
+
+            comentario.required = true;
+
+            comentario.disabled = false;
+
+        }
+
+        // MOSTRAR MODAL
+
+        document.getElementById("modalQueja").style.display =
+            "flex";
+
+    }
+
+
+    // CERRAR VENTANA EMERGENTE
+
+    function cerrarModal() {
+
+        document.getElementById("modalQueja").style.display =
+            "none";
+
+    }
+
+
+    // CERRAR AL PRESIONAR FUERA DEL MODAL
+
+    document.getElementById("modalQueja")
+        .addEventListener("click", function (evento) {
+
+            if (evento.target === this) {
+
+                cerrarModal();
+
+            }
+
+        });
+
+
+    // CERRAR CON LA TECLA ESC
+
+    document.addEventListener("keydown", function (evento) {
+
+        if (evento.key === "Escape") {
+
+            cerrarModal();
+
+        }
+
+    });
+
+</script>
+
+
+{% endblock %}

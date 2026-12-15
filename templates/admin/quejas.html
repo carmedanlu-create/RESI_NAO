@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Quejas{% endblock %}
+{% block page_title %}Consulta de quejas{% endblock %}
+
+{% block content %}
+
+<!-- Filtros -->
+<div class="caja">
+    <div class="caja-titulo">
+        <h3>Filtros</h3>
+    </div>
+    <div class="caja-contenido">
+        <form method="GET" action="{{ url_for('admin_quejas') }}" class="filtro">
+            <div class="filtro-grupo">
+                <label>Categoría</label>
+                <select name="categoria">
+                    <option value="">Todas</option>
+                    {% for c in categorias %}
+                    <option value="{{ c }}" {% if request.args.get('categoria')==c %}selected{% endif %}>{{ c }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filtro-grupo">
+                <label>Área</label>
+                <select name="area">
+                    <option value="">Todas</option>
+                    {% for a in areas %}
+                    <option value="{{ a }}" {% if request.args.get('area')==a %}selected{% endif %}>{{ a }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filtro-grupo">
+                <label>Severidad</label>
+                <select name="severidad">
+                    <option value="">Todas</option>
+                    <option value="Alta" {% if request.args.get('severidad')=='Alta' %}selected{% endif %}>Alta</option>
+                    <option value="Media" {% if request.args.get('severidad')=='Media' %}selected{% endif %}>Media
+                    </option>
+                    <option value="Baja" {% if request.args.get('severidad')=='Baja' %}selected{% endif %}>Baja</option>
+                </select>
+            </div>
+            <div class="filtro-grupo">
+                <label>Estado</label>
+                <select name="estado">
+                    <option value="">Todos</option>
+                    <option value="Abierta" {% if request.args.get('estado')=='Abierta' %}selected{% endif %}>Abierta
+                    </option>
+                    <option value="En proceso" {% if request.args.get('estado')=='En proceso' %}selected{% endif %}>En
+                        proceso</option>
+                    <option value="Cerrada" {% if request.args.get('estado')=='Cerrada' %}selected{% endif %}>Cerrada
+                    </option>
+                </select>
+            </div>
+            <div class="filtro-grupo">
+                <label>Buscar</label>
+                <input type="text" name="q" value="{{ request.args.get('q', '') }}"
+                    placeholder="Cliente, ID o descripción">
+            </div>
+            <button type="submit" class="boton boton-primero boton-sm">
+                <i class="fas fa-search"></i> Filtrar
+            </button>
+            <a href="{{ url_for('admin_quejas') }}" class="boton boton-segundo boton-sm">Limpiar</a>
+        </form>
+    </div>
+</div>
+
+<!-- Tabla -->
+<div class="caja">
+    <div class="caja-titulo">
+        <h3>
+            Listado de quejas
+            <span style="font-weight:400;color:#6b7280;font-size:13px">({{ quejas|length }})</span>
+        </h3>
+    </div>
+    <div class="caja-contenido">
+        <div class="tabla-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Fecha</th>
+                        <th>Cliente</th>
+                        <th>Teléfono</th>
+                        <th>Descripción</th>
+                        <th>Categoría</th>
+                        <th>Área</th>
+                        <th>Severidad</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for q in quejas %}
+                    <tr>
+                        <td>{{ q.id }}</td>
+                        <td>{{ q.fecha }}</td>
+                        <td>{{ q.cliente }}</td>
+                        <td>{{ q.telefono or '—' }}</td>
+                        <td>{{ q.descripcion[:70] }}{% if q.descripcion|length > 70 %}…{% endif %}</td>
+                        <td><span class="etiqueta etiqueta-servicio">{{ q.categoria }}</span></td>
+                        <td>{{ q.area }}</td>
+                        <td><span class="etiqueta etiqueta-{{ q.severidad|lower }}">{{ q.severidad }}</span></td>
+                        <td>
+                            <span class="punto-estado
+                {% if q.estado == 'Abierta' %}abierta
+                {% elif q.estado == 'En proceso' %}proceso
+                {% else %}cerrada{% endif %}"></span>
+                            {{ q.estado }}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9" style="text-align:center;padding:40px;color:#9ca3af;">
+                            No hay quejas registradas aún. Importa un Excel desde el módulo de usuario para comenzar.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

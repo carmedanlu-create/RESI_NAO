@@ -1,0 +1,377 @@
+{% extends "base.html" %}
+
+{% block title %}Editar usuario{% endblock %}
+{% block page_title %}Editar usuario{% endblock %}
+
+{% block content %}
+
+<div class="caja">
+
+    <div class="caja-titulo">
+        <h3>Modificar: {{ usuario.nombre }}</h3>
+    </div>
+
+    <div class="caja-contenido">
+
+        <form method="POST" action="{{ url_for('admin_editar_usuario', id=usuario.id) }}" autocomplete="off">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="row g-3">
+
+                <!-- NOMBRE -->
+
+                <div class="col-md-6">
+
+                    <label class="form-label">
+                        Nombre
+                    </label>
+
+                    <input type="text" name="nombre" class="form-control" value="{{ usuario.nombre }}" required
+                        minlength="3">
+
+                </div>
+
+                <!-- CORREO -->
+
+                <div class="col-md-6">
+
+                    <label class="form-label">
+                        Correo
+                    </label>
+
+                    <input type="email" name="email" class="form-control" value="{{ usuario.email }}" required>
+
+                </div>
+
+                <!-- ROL -->
+
+                <div class="col-md-6">
+
+                    <label class="form-label">
+                        Rol
+                    </label>
+
+                    <select name="rol" class="form-select">
+
+                        <option value="usuario" {% if usuario.rol=='usuario' %} selected {% endif %}>
+                            Usuario
+                        </option>
+
+                        <option value="admin" {% if usuario.rol=='admin' %} selected {% endif %}>
+                            Administrador
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <!-- CONTRASEÑA ACTUAL -->
+
+                <div class="col-md-6">
+
+                    <label class="form-label">
+                        Contraseña actual
+                    </label>
+
+                    <div class="password-protegida">
+
+                        <i class="fas fa-lock"></i>
+
+                        <span>••••••••••••</span>
+
+                        <small>Protegida</small>
+
+                    </div>
+
+                </div>
+
+                <!-- ADMINISTRACION DE CONTRASEÑA -->
+
+                <div class="col-12">
+
+                    <div class="password-panel">
+
+                        <h4>
+                            <i class="fas fa-shield-alt"></i>
+                            Administración de contraseña
+                        </h4>
+
+                        <p>
+                            Restablece la contraseña del usuario
+                            cuando sea necesario.
+                        </p>
+
+                        <div class="password-check">
+
+                            <input type="checkbox" id="cambiarPassword" name="cambiar_password" value="1"
+                                onchange="habilitarPassword()">
+
+                            <label for="cambiarPassword">
+                                Cambiar contraseña del usuario
+                            </label>
+
+                        </div>
+
+                        <div id="seccionPassword" class="password-seccion">
+
+                            <label class="form-label" for="passwordUsuario">
+                                Nueva contraseña
+                            </label>
+
+                            <div class="password-contenedor">
+
+                                <input type="password" name="password" id="passwordUsuario" class="form-control"
+                                    minlength="8" autocomplete="new-password" placeholder="Escribe una nueva contraseña"
+                                    disabled>
+
+                                <button type="button" id="btnMostrarPassword" class="password-boton"
+                                    onclick="mostrarPassword()" aria-label="Mostrar u ocultar contraseña" disabled>
+
+                                    <i class="fas fa-eye" id="iconoPassword"></i>
+
+                                </button>
+
+                            </div>
+
+                            <div class="password-acciones">
+
+                                <button type="button" id="btnGenerarPassword" onclick="generarPassword()" disabled>
+
+                                    <i class="fas fa-key"></i>
+                                    Generar contraseña
+
+                                </button>
+
+                                <button type="button" id="btnCopiarPassword" onclick="copiarPassword()" disabled>
+
+                                    <i class="fas fa-copy"></i>
+                                    Copiar contraseña
+
+                                </button>
+
+                            </div>
+
+                            <small id="mensajePassword" aria-live="polite">
+
+                                Se conservará la contraseña actual.
+
+                            </small>
+
+                        </div>
+
+                        <div class="password-aviso">
+
+                            <i class="fas fa-info-circle"></i>
+
+                            <span>
+                                Las contraseñas existentes están
+                                protegidas y no pueden recuperarse.
+                                Puedes establecer una nueva.
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- BOTONES -->
+
+                <div class="col-12 d-flex gap-2">
+
+                    <button type="submit" class="boton boton-primero">
+
+                        <i class="fas fa-save"></i>
+                        Guardar cambios
+
+                    </button>
+
+                    <a href="{{ url_for('admin_usuarios') }}" class="boton boton-segundo">
+
+                        Cancelar
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<script>
+
+    // HABILITAR CAMBIO DE CONTRASEÑA
+
+    function habilitarPassword() {
+
+        const activo =
+            document.getElementById("cambiarPassword").checked;
+
+        const campo =
+            document.getElementById("passwordUsuario");
+
+        campo.disabled = !activo;
+        campo.required = activo;
+
+        document.getElementById("btnMostrarPassword").disabled =
+            !activo;
+
+        document.getElementById("btnGenerarPassword").disabled =
+            !activo;
+
+        document.getElementById("btnCopiarPassword").disabled =
+            !activo;
+
+        const mensaje =
+            document.getElementById("mensajePassword");
+
+        if (activo) {
+
+            mensaje.textContent =
+                "La contraseña debe tener al menos 8 caracteres.";
+
+            campo.focus();
+
+        } else {
+
+            campo.value = "";
+            campo.type = "password";
+
+            document.getElementById("iconoPassword").className =
+                "fas fa-eye";
+
+            mensaje.textContent =
+                "Se conservará la contraseña actual.";
+
+        }
+
+    }
+
+
+    // MOSTRAR U OCULTAR CONTRASEÑA
+
+    function mostrarPassword() {
+
+        const campo =
+            document.getElementById("passwordUsuario");
+
+        const icono =
+            document.getElementById("iconoPassword");
+
+        if (campo.disabled) return;
+
+        if (campo.type === "password") {
+
+            campo.type = "text";
+            icono.className = "fas fa-eye-slash";
+
+        } else {
+
+            campo.type = "password";
+            icono.className = "fas fa-eye";
+
+        }
+
+    }
+
+
+    // GENERAR CONTRASEÑA SEGURA
+
+    function generarPassword() {
+
+        const campo =
+            document.getElementById("passwordUsuario");
+
+        if (campo.disabled) return;
+
+        const caracteres =
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZ" +
+            "abcdefghijklmnopqrstuvwxyz" +
+            "0123456789" +
+            "!@#$%&*";
+
+        let password = "";
+
+        const limite =
+            256 - (256 % caracteres.length);
+
+        while (password.length < 16) {
+
+            const numero = new Uint8Array(1);
+
+            window.crypto.getRandomValues(numero);
+
+            if (numero[0] < limite) {
+
+                password += caracteres[
+                    numero[0] % caracteres.length
+                ];
+
+            }
+
+        }
+
+        campo.value = password;
+        campo.type = "text";
+
+        document.getElementById("iconoPassword").className =
+            "fas fa-eye-slash";
+
+        document.getElementById("mensajePassword").textContent =
+            "Contraseña segura generada correctamente.";
+
+    }
+
+
+    // COPIAR CONTRASEÑA
+
+    async function copiarPassword() {
+
+        const campo =
+            document.getElementById("passwordUsuario");
+
+        const mensaje =
+            document.getElementById("mensajePassword");
+
+        if (campo.disabled || !campo.value) {
+
+            mensaje.textContent =
+                "Primero escribe o genera una contraseña.";
+
+            return;
+
+        }
+
+        try {
+
+            await navigator.clipboard.writeText(campo.value);
+
+            mensaje.textContent =
+                "Contraseña copiada correctamente.";
+
+        } catch (error) {
+
+            mensaje.textContent =
+                "No se pudo copiar. Puedes copiarla manualmente.";
+
+        }
+
+    }
+
+
+    // ESTADO INICIAL DEL FORMULARIO
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        document.getElementById("cambiarPassword").checked = false;
+
+        habilitarPassword();
+
+    });
+
+</script>
+
+{% endblock %}

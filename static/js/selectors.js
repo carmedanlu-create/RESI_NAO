@@ -1,0 +1,1 @@
+export const getPasswordIcons = () => document.querySelectorAll('.form__icons');

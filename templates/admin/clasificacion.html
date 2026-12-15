@@ -1,0 +1,907 @@
+
+{% extends "base.html" %}
+
+{% block title %}Clasificación de quejas{% endblock %}
+{% block page_title %}Clasificación de quejas{% endblock %}
+
+{% block content %}
+
+<!-- ENCABEZADO -->
+
+<div class="admin-analisis-banner">
+
+    <span>SIAQ | CLASIFICACIÓN INTELIGENTE</span>
+
+    <h2>Gestión de clasificación de quejas</h2>
+
+    <p>
+        Identificación de niveles de severidad,
+        prioridades de atención y revisión de registros.
+    </p>
+
+</div>
+
+<!-- INDICADORES -->
+
+<div class="admin-calidad-kpis">
+
+    <div class="admin-analisis-kpi">
+
+        <i class="fas fa-database"></i>
+
+        <span>Quejas registradas</span>
+
+        <strong>{{ indicadores.total }}</strong>
+
+    </div>
+
+    <div class="admin-analisis-kpi kpi-verde">
+
+        <i class="fas fa-check-circle"></i>
+
+        <span>Quejas clasificadas</span>
+
+        <strong>{{ indicadores.clasificadas }}</strong>
+
+    </div>
+
+    <div class="admin-analisis-kpi kpi-amarillo">
+
+        <i class="fas fa-tags"></i>
+
+        <span>Sin clasificar</span>
+
+        <strong>{{ indicadores.sin_clasificar }}</strong>
+
+    </div>
+
+    <div class="admin-analisis-kpi kpi-rojo">
+
+        <i class="fas fa-exclamation-triangle"></i>
+
+        <span>Severidad alta o crítica</span>
+
+        <strong>{{ indicadores.prioritarias }}</strong>
+
+    </div>
+
+</div>
+
+<!-- PORCENTAJE DE CLASIFICACION -->
+
+<div class="caja">
+
+    <div class="caja-titulo">
+
+        <h3>Avance de clasificación</h3>
+
+    </div>
+
+    <div class="caja-contenido">
+
+        <div class="admin-calidad-porcentaje verde">
+
+            {{ indicadores.porcentaje }}%
+
+        </div>
+
+        <div class="admin-calidad-barra">
+
+            <div class="barra-verde"
+                style="width:{{ indicadores.porcentaje }}%;"> 
+            </div>
+
+        </div>
+
+        <p class="admin-calidad-nota">
+
+            Porcentaje de registros con un nivel
+            de severidad válido.
+
+        </p>
+
+    </div>
+
+</div>
+
+<!-- GRAFICAS -->
+
+<div class="admin-analisis-grid">
+
+    <div class="caja">
+
+        <div class="caja-titulo">
+
+            <h3>
+                <i class="fas fa-chart-pie"></i>
+                Distribución por severidad
+            </h3>
+
+        </div>
+
+        <div class="caja-contenido">
+
+            <div class="admin-grafica">
+
+                <canvas id="graficaClasificacion"></canvas>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="caja">
+
+        <div class="caja-titulo">
+
+            <h3>
+                <i class="fas fa-chart-bar"></i>
+                Categorías originales
+            </h3>
+
+        </div>
+
+        <div class="caja-contenido">
+
+            <div class="admin-grafica">
+
+                <canvas id="graficaCategorias"></canvas>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- NIVELES DE SEVERIDAD -->
+
+<div class="caja">
+
+    <div class="caja-titulo">
+
+        <h3>
+            <i class="fas fa-shield-alt"></i>
+            Niveles de severidad
+        </h3>
+
+    </div>
+
+    <div class="caja-contenido">
+
+        <div class="clasificacion-niveles">
+
+            <div class="clasificacion-nivel critica">
+
+                <i class="fas fa-exclamation-circle"></i>
+
+                <h4>Crítica</h4>
+
+                <p>
+                    Riesgo grave para la seguridad.
+                    Requiere atención inmediata.
+                </p>
+
+            </div>
+
+            <div class="clasificacion-nivel alta">
+
+                <i class="fas fa-exclamation-triangle"></i>
+
+                <h4>Alta</h4>
+
+                <p>
+                    Fallas importantes que requieren
+                    atención prioritaria.
+                </p>
+
+            </div>
+
+            <div class="clasificacion-nivel media">
+
+                <i class="fas fa-clock"></i>
+
+                <h4>Media</h4>
+
+                <p>
+                    Inconformidades y situaciones
+                    que requieren seguimiento.
+                </p>
+
+            </div>
+
+            <div class="clasificacion-nivel baja">
+
+                <i class="fas fa-info-circle"></i>
+
+                <h4>Baja</h4>
+
+                <p>
+                    Consultas, solicitudes y
+                    observaciones menores.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- PALABRAS CLAVE -->
+
+<div class="caja">
+
+    <div class="caja-titulo">
+
+        <h3>
+            <i class="fas fa-cogs"></i>
+            Reglas de clasificación automática
+        </h3>
+
+    </div>
+
+    <div class="caja-contenido">
+
+        <p class="admin-calidad-nota mb-3">
+
+            Palabras clave utilizadas actualmente
+            por el motor de clasificación de SIAQ.
+
+        </p>
+
+        <div class="tabla-scroll">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>Severidad</th>
+                        <th>Palabras clave</th>
+                        <th>Total de reglas</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for nivel, palabras in reglas.items() %}
+
+                    <tr>
+
+                        <td>
+
+                            <strong>{{ nivel }}</strong>
+
+                        </td>
+
+                        <td>
+
+                            {% for palabra in palabras %}
+
+                            <span class="clasificacion-palabra">
+
+                                {{ palabra }}
+
+                            </span>
+
+                            {% endfor %}
+
+                        </td>
+
+                        <td>{{ palabras | length }}</td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- SIMULADOR -->
+
+<div class="caja">
+
+    <div class="caja-titulo">
+
+        <h3>
+            <i class="fas fa-flask"></i>
+            Simulador de clasificación
+        </h3>
+
+    </div>
+
+    <div class="caja-contenido">
+
+        <p>
+
+            Escribe una descripción para comprobar
+            cómo la clasifica el sistema.
+
+        </p>
+
+        <textarea id="descripcionSimulador"
+                class="form-control"
+                rows="4"
+                maxlength="5000"
+                placeholder="Ejemplo: El cliente reporta una falla en los frenos del vehículo."></textarea>
+
+        <button type="button"
+                class="boton boton-primero mt-3"
+                onclick="simularClasificacion()">
+
+            <i class="fas fa-search"></i>
+
+            Analizar descripción
+
+        </button>
+
+        <div id="resultadoSimulador"
+             class="clasificacion-resultado"
+             hidden>
+
+            <span>RESULTADO DE LA CLASIFICACIÓN</span>
+
+            <h3 id="nivelSimulado"></h3>
+
+            <p id="mensajeSimulado"></p>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- RECLASIFICACION AUTOMATICA -->
+
+<div class="caja">
+
+    <div class="caja-titulo">
+
+        <h3>
+            <i class="fas fa-sync-alt"></i>
+            Clasificación automática de registros
+        </h3>
+
+    </div>
+
+    <div class="caja-contenido">
+
+        <p>
+
+            Actualmente existen
+
+            <strong>
+                {{ indicadores.sin_clasificar }}
+            </strong>
+
+            quejas sin un nivel de severidad válido.
+
+        </p>
+
+        <p class="admin-calidad-nota mb-3">
+
+            Esta operación analiza únicamente las quejas
+            sin clasificar y conserva las clasificaciones
+            existentes.
+
+        </p>
+
+        <form method="POST"
+              action="{{ url_for('admin_reclasificar_quejas') }}"
+              onsubmit="return confirm('¿Deseas analizar las quejas sin clasificar?');">
+
+            {% if csrf_token is defined %}
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+            {% endif %}
+
+            <button type="submit"
+                    class="boton boton-primero"
+                    {% if not indicadores.sin_clasificar %}
+                        disabled
+                    {% endif %}>
+
+                <i class="fas fa-magic"></i>
+
+                Clasificar registros pendientes
+
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+<!-- TABLA DE QUEJAS -->
+
+<div class="caja">
+
+    <div class="caja-titulo">
+
+        <h3>
+            Gestión manual de severidad
+            ({{ indicadores.total }})
+        </h3>
+
+    </div>
+
+    <div class="caja-contenido">
+
+        <div class="row g-3 mb-3">
+
+            <div class="col-md-8">
+
+                <input type="text"
+                       id="buscarClasificacion"
+                       class="form-control"
+                       placeholder="Buscar por folio, cliente o descripción...">
+
+            </div>
+
+            <div class="col-md-4">
+
+                <select id="filtroClasificacion"
+                        class="form-select">
+
+                    <option value="">Todos los niveles</option>
+
+                    <option value="critica">Crítica</option>
+
+                    <option value="alta">Alta</option>
+
+                    <option value="media">Media</option>
+
+                    <option value="baja">Baja</option>
+
+                    <option value="sin clasificar">
+                        Sin clasificar
+                    </option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+        <div class="tabla-scroll">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>Folio</th>
+                        <th>Cliente</th>
+                        <th>Descripción</th>
+                        <th>Categoría</th>
+                        <th>Severidad</th>
+                        <th>Acciones</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for q in quejas %}
+
+                    <tr class="fila-clasificacion"
+                        data-severidad="{{ q.severidad or 'Sin clasificar' }}">
+
+                        <td>{{ q.folio }}</td>
+
+                        <td>{{ q.cliente or 'Sin cliente' }}</td>
+
+                        <td class="clasificacion-descripcion"
+                            title="{{ q.descripcion or 'Sin descripción' }}">
+
+                            {{ q.descripcion or 'Sin descripción' }}
+
+                        </td>
+
+                        <td>{{ q.categoria or '—' }}</td>
+
+                        <td>
+
+                            <span class="nivel-actual">
+
+                                {{ q.severidad or 'Sin clasificar' }}
+
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            <form method="POST"
+                                  class="clasificacion-formulario"
+                                  action="{{ url_for('admin_actualizar_clasificacion', id=q.id) }}">
+
+                                {% if csrf_token is defined %}
+                                <input type="hidden"
+                                       name="csrf_token"
+                                       value="{{ csrf_token() }}">
+                                {% endif %}
+
+                                <select name="severidad"
+                                        class="form-select form-select-sm">
+
+                                    {% set actual = (q.severidad or '') | lower %}
+
+                                    {% for nivel in ['Crítica', 'Alta', 'Media', 'Baja', 'Sin clasificar'] %}
+
+                                    <option value="{{ nivel }}"
+
+                                        {% if actual == nivel | lower
+                                            or (actual == 'critica' and nivel == 'Crítica')
+                                            or (actual not in ['crítica', 'critica', 'alta', 'media', 'baja'] and nivel == 'Sin clasificar') %}
+
+                                            selected
+
+                                        {% endif %}>
+
+                                        {{ nivel }}
+
+                                    </option>
+
+                                    {% endfor %}
+
+                                </select>
+
+                                <button type="submit"
+                                        class="boton boton-primero boton-sm"
+                                        title="Guardar severidad">
+
+                                    <i class="fas fa-save"></i>
+
+                                    Guardar
+
+                                </button>
+
+                            </form>
+
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+
+                        <td colspan="6"
+                            style="text-align:center;padding:30px;">
+
+                            No hay quejas registradas.
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- DATOS PARA CHART JS -->
+
+<script id="datosClasificacion" type="application/json">
+
+    {{ graficas | tojson }}
+
+</script>
+
+<!-- JAVASCRIPT -->
+
+<script>
+
+function normalizarClasificacion(texto) {
+
+    return String(texto || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim();
+
+}
+
+function obtenerNivel(texto) {
+
+    const nivel = normalizarClasificacion(texto);
+
+    return ["critica", "alta", "media", "baja"].includes(nivel)
+        ? nivel
+        : "sin clasificar";
+
+}
+
+function filtrarClasificacion() {
+
+    const texto = normalizarClasificacion(
+        document.getElementById("buscarClasificacion").value
+    );
+
+    const nivel = document.getElementById(
+        "filtroClasificacion"
+    ).value;
+
+    document.querySelectorAll(
+        ".fila-clasificacion"
+    ).forEach(fila => {
+
+        const contenido = normalizarClasificacion(
+            Array.from(fila.cells)
+                .slice(0, 5)
+                .map(celda => celda.textContent)
+                .join(" ")
+        );
+
+        const severidad = obtenerNivel(
+            fila.dataset.severidad
+        );
+
+        const coincideTexto = contenido.includes(texto);
+
+        const coincideNivel = !nivel || severidad === nivel;
+
+        fila.style.display =
+            coincideTexto && coincideNivel ? "" : "none";
+
+    });
+
+}
+
+// SIMULADOR
+
+async function simularClasificacion() {
+
+    const descripcion = document.getElementById(
+        "descripcionSimulador"
+    ).value.trim();
+
+    const resultado = document.getElementById(
+        "resultadoSimulador"
+    );
+
+    const nivel = document.getElementById("nivelSimulado");
+
+    const mensaje = document.getElementById("mensajeSimulado");
+
+    resultado.hidden = true;
+
+    if (!descripcion) {
+
+        alert("Escribe una descripción para analizar.");
+
+        return;
+
+    }
+
+    try {
+
+        const headers = {
+            "Content-Type": "application/json"
+        };
+
+        const csrf = document.querySelector(
+            'input[name="csrf_token"]'
+        );
+
+        if (csrf) {
+
+            headers["X-CSRFToken"] = csrf.value;
+
+        }
+
+        const respuesta = await fetch(
+
+            {{ url_for('admin_simular_clasificacion') | tojson }},
+
+            {
+                method: "POST",
+
+                headers: headers,
+
+                body: JSON.stringify({
+                    descripcion: descripcion
+                })
+            }
+
+        );
+
+        const datos = await respuesta.json();
+
+        if (!respuesta.ok) {
+
+            throw new Error(
+                datos.error || "Error de clasificación"
+            );
+
+        }
+
+        nivel.textContent = datos.severidad;
+
+        nivel.className = obtenerNivel(datos.severidad)
+            .replace(/\s+/g, "-");
+
+        mensaje.textContent = datos.mensaje;
+
+        resultado.hidden = false;
+
+    } catch (error) {
+
+        nivel.textContent = "Error";
+
+        nivel.className = "critica";
+
+        mensaje.textContent =
+            "No fue posible analizar la descripción.";
+
+        resultado.hidden = false;
+
+        console.error(error);
+
+    }
+
+}
+
+// GRAFICAS
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    document.getElementById("buscarClasificacion")
+        .addEventListener("input", filtrarClasificacion);
+
+    document.getElementById("filtroClasificacion")
+        .addEventListener("change", filtrarClasificacion);
+
+    document.querySelectorAll(".fila-clasificacion")
+        .forEach(fila => {
+
+            fila.querySelector(".nivel-actual")
+                .classList.add(
+                    obtenerNivel(fila.dataset.severidad)
+                        .replace(/\s+/g, "-")
+                );
+
+        });
+
+    const datos = JSON.parse(
+        document.getElementById("datosClasificacion")
+            .textContent
+    );
+
+    if (typeof Chart === "undefined") return;
+
+    new Chart(
+        document.getElementById("graficaClasificacion"),
+        {
+
+            type: "doughnut",
+
+            data: {
+
+                labels: datos.severidad.labels,
+
+                datasets: [{
+
+                    data: datos.severidad.values,
+
+                    backgroundColor: [
+                        "#b91c1c",
+                        "#ea580c",
+                        "#eab308",
+                        "#198754",
+                        "#9ca3af"
+                    ],
+
+                    borderWidth: 2
+
+                }]
+
+            },
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                plugins: {
+
+                    legend: {
+                        position: "bottom"
+                    }
+
+                }
+
+            }
+
+        }
+    );
+
+    new Chart(
+        document.getElementById("graficaCategorias"),
+        {
+
+            type: "bar",
+
+            data: {
+
+                labels: datos.categorias.labels,
+
+                datasets: [{
+
+                    label: "Quejas",
+
+                    data: datos.categorias.values,
+
+                    backgroundColor: "#c90028",
+
+                    borderRadius: 5
+
+                }]
+
+            },
+
+            options: {
+
+                indexAxis: "y",
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                plugins: {
+
+                    legend: {
+                        display: false
+                    }
+
+                },
+
+                scales: {
+
+                    x: {
+
+                        beginAtZero: true,
+
+                        ticks: {
+                            precision: 0
+                        }
+
+                    }
+
+                }
+
+            }
+
+        }
+    );
+
+});
+
+</script>
+
+{% endblock %}

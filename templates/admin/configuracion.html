@@ -1,0 +1,370 @@
+{% extends "base.html" %}
+
+{% block title %}Configuración{% endblock %}
+{% block page_title %}Configuración del sistema{% endblock %}
+
+{% block content %}
+
+<div class="configuracion-panel">
+
+    <!-- ENCABEZADO -->
+
+    <div class="config-hero">
+        <div>
+            <div class="config-subtitulo">
+                SIAQ | ADMINISTRACIÓN DEL SISTEMA
+            </div>
+
+            <h2>Configuración general</h2>
+
+            <p>
+                Supervisión, seguridad y mantenimiento
+                de la plataforma.
+            </p>
+        </div>
+
+        <i class="fas fa-cogs config-hero-icono"></i>
+    </div>
+
+    <!-- INDICADORES -->
+
+    <div class="config-indicadores">
+
+        <div class="config-kpi config-verde">
+            <i class="fas fa-database"></i>
+            <span>Base de datos</span>
+
+            <strong>
+                {{ 'Conectada' if sistema.conexion
+                else 'Sin conexión' }}
+            </strong>
+        </div>
+
+        <div class="config-kpi config-verde">
+            <i class="fas fa-server"></i>
+            <span>Servidor</span>
+            <strong>En línea</strong>
+        </div>
+
+        <div class="config-kpi config-negro">
+            <i class="fas fa-users"></i>
+            <span>Usuarios registrados</span>
+            <strong>{{ sistema.total_usuarios if sistema.total_usuarios is not none else 'N/D' }}</strong>
+        </div>
+
+        <div class="config-kpi config-rojo">
+            <i class="fas fa-clipboard-list"></i>
+            <span>Quejas almacenadas</span>
+            <strong>{{ sistema.total_quejas if sistema.total_quejas is not none else 'N/D' }}</strong>
+        </div>
+
+        <div class="config-kpi config-azul">
+            <i class="fas fa-clock"></i>
+            <span>Respuesta de base de datos</span>
+
+            <strong>
+                {% if sistema.tiempo_respuesta is not none %}
+                {{ sistema.tiempo_respuesta }} ms
+                {% else %}
+                N/D
+                {% endif %}
+            </strong>
+        </div>
+
+        <div class="config-kpi config-negro">
+            <i class="fas fa-code-branch"></i>
+            <span>Versión del sistema</span>
+            <strong>{{ sistema.version }}</strong>
+        </div>
+
+    </div>
+
+    <!-- INFORMACIÓN GENERAL -->
+
+    <div class="caja">
+        <div class="caja-titulo">
+            <h3>
+                <i class="fas fa-info-circle"></i>
+                Información general
+            </h3>
+        </div>
+
+        <div class="caja-contenido">
+
+            <div class="config-datos">
+
+                <div class="config-campo">
+                    <label>Nombre del sistema</label>
+                    <div>SIAQ - Sistema Inteligente de Análisis de Quejas</div>
+                </div>
+
+                <div class="config-campo">
+                    <label>Empresa</label>
+                    <div>{{ sistema.empresa }}</div>
+                </div>
+
+                <div class="config-campo">
+                    <label>Razón social</label>
+                    <div>{{ sistema.razon_social }}</div>
+                </div>
+
+                <div class="config-campo">
+                    <label>Administrador actual</label>
+                    <div>{{ sistema.administrador }}</div>
+                </div>
+
+                <div class="config-campo">
+                    <label>Tipo de uso</label>
+                    <div>{{ sistema.uso }}</div>
+                </div>
+
+                <div class="config-campo">
+                    <label>Entorno del sistema</label>
+                    <div>{{ sistema.entorno }}</div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- MÓDULOS -->
+
+    <div class="caja">
+
+        <div class="caja-titulo">
+            <h3>
+                <i class="fas fa-th-large"></i>
+                Módulos del sistema
+            </h3>
+        </div>
+
+        <div class="caja-contenido">
+
+            <div class="tabla-scroll">
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Módulo</th>
+                            <th>Descripción</th>
+                            <th>Estado de la ruta</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for modulo in modulos %}
+
+                        <tr>
+
+                            <td>
+                                <i class="fas {{ modulo.icono }} config-icono"></i>
+                                {{ modulo.nombre }}
+                            </td>
+
+                            <td>{{ modulo.descripcion }}</td>
+
+                            <td>
+                                {% if modulo.disponible %}
+
+                                <span class="config-estado activo">
+                                    <i class="fas fa-check-circle"></i>
+                                    Disponible
+                                </span>
+
+                                {% else %}
+
+                                <span class="config-estado pendiente">
+                                    No registrada
+                                </span>
+
+                                {% endif %}
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+                </table>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- SEGURIDAD Y DIAGNÓSTICO -->
+
+    <div class="config-dos-columnas">
+
+        <div class="caja">
+
+            <div class="caja-titulo">
+                <h3>
+                    <i class="fas fa-shield-alt"></i>
+                    Seguridad del sistema
+                </h3>
+            </div>
+
+            <div class="caja-contenido">
+
+                <div class="config-fila">
+                    <span>Control de acceso por roles</span>
+                    <strong>Administrador / Usuario</strong>
+                </div>
+
+                <div class="config-fila">
+                    <span>Almacenamiento de contraseñas</span>
+                    <strong>Hash de seguridad</strong>
+                </div>
+
+                <div class="config-fila">
+                    <span>Protección CSRF global</span>
+                    <strong>
+                        {{ 'Configurada' if sistema.csrf
+                        else 'No detectada' }}
+                    </strong>
+                </div>
+
+                <div class="config-fila">
+                    <span>Administradores registrados</span>
+                    <strong>{{ sistema.administradores if sistema.administradores is not none else 'N/D' }}</strong>
+                </div>
+
+                <div class="config-fila">
+                    <span>Usuarios registrados con rol usuario</span>
+                    <strong>{{ sistema.empleados if sistema.empleados is not none else 'N/D' }}</strong>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="caja">
+
+            <div class="caja-titulo">
+                <h3>
+                    <i class="fas fa-heartbeat"></i>
+                    Diagnóstico del sistema
+                </h3>
+            </div>
+
+            <div class="caja-contenido">
+
+                <div class="config-fila">
+                    <span>Sistema operativo</span>
+                    <strong>{{ sistema.sistema_operativo }}</strong>
+                </div>
+
+                <div class="config-fila">
+                    <span>Lenguaje de programación</span>
+                    <strong>Python {{ sistema.python }}</strong>
+                </div>
+
+                <div class="config-fila">
+                    <span>Framework</span>
+                    <strong>Flask</strong>
+                </div>
+
+                <div class="config-fila">
+                    <span>Motor de base de datos</span>
+                    <strong>{{ sistema.base_datos | upper }}</strong>
+                </div>
+
+                <div class="config-fila">
+                    <span>Última comprobación</span>
+                    <strong>{{ sistema.fecha }}</strong>
+                </div>
+
+                <a href="{{ url_for('admin_configuracion') }}" class="boton boton-primero mt-3">
+
+                    <i class="fas fa-sync-alt"></i>
+                    Ejecutar diagnóstico
+
+                </a>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- FUNCIONES FUTURAS -->
+
+    <div class="caja">
+
+        <div class="caja-titulo">
+            <h3>
+                <i class="fas fa-tools"></i>
+                Mantenimiento y administración
+            </h3>
+        </div>
+
+        <div class="caja-contenido">
+
+            <div class="config-herramientas">
+
+                <div class="config-herramienta">
+                    <i class="fas fa-database"></i>
+                    <h4>Copias de seguridad</h4>
+                    <p>Respaldo de la información almacenada.</p>
+                    <span class="config-estado pendiente">
+                        <a href="{{ url_for('admin_respaldos') }}" class="boton boton-primero">
+
+                            <i class="fas fa-database"></i>
+                            Administrar respaldos
+
+                        </a>
+                    </span>
+                </div>
+
+                <div class="config-herramienta">
+                    <i class="fas fa-user-shield"></i>
+                    <h4>Permisos de usuarios</h4>
+                    <p>Control de acceso a módulos específicos.</p>
+                    <span class="config-estado pendiente">
+                        <a href="{{ url_for('admin_respaldos') }}" class="boton boton-primero">
+
+                            <i class="fas fa-database"></i>
+                            Administrar respaldos
+
+                        </a>
+                    </span>
+                </div>
+
+                <div class="config-herramienta">
+                    <i class="fas fa-clock"></i>
+                    <h4>Tiempos de atención</h4>
+                    <p>Plazos de resolución según la severidad.</p>
+                    <span class="config-estado pendiente">
+                        <a href="{{ url_for('admin_respaldos') }}" class="boton boton-primero">
+
+                            <i class="fas fa-database"></i>
+                            Administrar respaldos
+
+                        </a>
+                    </span>
+                </div>
+
+
+                <div class="config-herramienta">
+
+                    <i class="fas fa-user-shield"></i>
+                    <h4>Permisos de usuarios</h4>
+                    <p>
+                        Control de acceso a módulos específicos.
+                    </p>
+                    <a href="{{ url_for('admin_permisos') }}" class="boton boton-primero">
+                        Administrar permisos
+                    </a>
+
+                </div>
+
+
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

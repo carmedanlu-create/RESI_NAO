@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Importar Excel{% endblock %}
+{% block page_title %}Importar quejas{% endblock %}
+
+{% block content %}
+<div class="alert-box info">
+    <i class="fas fa-info-circle"></i>
+    <div>
+        Sube un archivo <strong>.xlsx</strong> con las quejas.
+        Columnas sugeridas: fecha, cliente, telefono, descripcion, categoria, area, severidad, estado.
+    </div>
+</div>
+
+<div class="caja">
+    <div class="caja-titulo">
+        <h3>Cargar archivo</h3>
+    </div>
+    <div class="caja-contenido">
+        <form method="POST" action="{{ url_for('usuario_importar') }}" enctype="multipart/form-data">
+            <div class="mb-3">
+                <input type="file" name="archivo" class="form-control" accept=".xlsx,.xls" required>
+            </div>
+            <button type="submit" class="boton boton-primero">
+                <i class="fas fa-upload"></i> Subir e importar
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

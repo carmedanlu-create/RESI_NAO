@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Permisos de usuarios{% endblock %}
+{% block page_title %}Permisos de usuarios{% endblock %}
+
+{% block content %}
+
+<div class="configuracion-panel">
+
+    <div class="config-hero">
+
+        <div>
+            <div class="config-subtitulo">
+                SIAQ | CONTROL DE ACCESO
+            </div>
+
+            <h2>Permisos de usuarios</h2>
+
+            <p>
+                Administración de privilegios y acceso
+                a los módulos del sistema.
+            </p>
+        </div>
+
+        <i class="fas fa-user-shield config-hero-icono"></i>
+
+    </div>
+
+    <div class="caja">
+
+        <div class="caja-titulo">
+            <h3>Seleccionar empleado</h3>
+        </div>
+
+        <div class="caja-contenido">
+
+            <form method="GET" action="{{ url_for('admin_permisos') }}" id="formSeleccionUsuario">
+
+                <label class="form-label">
+                    Usuario registrado
+                </label>
+
+                <div class="d-flex gap-2">
+
+                    <select name="usuario_id" id="usuario_id" class="form-select" required>
+
+                        <option value="">
+                            Seleccionar usuario
+                        </option>
+
+                        {% for u in usuarios %}
+
+                        <option value="{{ u.id }}" {% if seleccionado and seleccionado.id==u.id %} selected {% endif %}>
+
+                            {{ u.nombre }} - {{ u.email }}
+
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                    <button type="submit" class="boton boton-primero">
+
+                        <i class="fas fa-search"></i>
+                        Consultar
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    {% if seleccionado %}
+
+    <div class="caja">
+
+        <div class="caja-titulo">
+
+            <h3>
+                Permisos de {{ seleccionado.nombre }}
+            </h3>
+
+        </div>
+
+        <div class="caja-contenido">
+
+            <form method="POST" action="{{ url_for('admin_permisos') }}">
+
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <input type="hidden" name="usuario_id" value="{{ seleccionado.id }}">
+
+                {% for clave, nombre in modulos.items() %}
+
+                <div class="permiso-fila">
+
+                    <div>
+
+                        <strong>{{ nombre }}</strong>
+
+                        <p>
+                            Permitir acceso a este módulo
+                        </p>
+
+                    </div>
+
+                    <label class="permiso-switch">
+
+                        <input type="checkbox" name="{{ clave }}" aria-label="Permitir {{ nombre }}" {% if
+                            valores[clave] %} checked {% endif %}>
+
+                        <span class="permiso-slider"></span>
+
+                    </label>
+
+                </div>
+
+                {% endfor %}
+
+                <div class="d-flex gap-2 mt-4">
+
+                    <button type="submit" class="boton boton-primero">
+
+                        <i class="fas fa-save"></i>
+                        Guardar permisos
+
+                    </button>
+
+                    <a href="{{ url_for('admin_configuracion') }}" class="boton boton-segundo">
+
+                        Regresar
+
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    {% else %}
+
+    <div class="caja">
+
+        <div class="caja-contenido permiso-vacio">
+
+            <i class="fas fa-users"></i>
+
+            <h4>Selecciona un empleado</h4>
+
+            <p>
+                Selecciona un usuario para consultar
+                y modificar sus permisos.
+            </p>
+
+        </div>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
