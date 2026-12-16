@@ -3411,6 +3411,18 @@ tr:hover td {
     gap: 15px;
 }
 
+@media (max-width: 992px) {
+    .config-herramientas {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 576px) {
+    .config-herramientas {
+        grid-template-columns: 1fr;
+    }
+}
+
 .config-herramienta {
     border: 1px solid #e5e7eb;
     border-radius: 12px;
