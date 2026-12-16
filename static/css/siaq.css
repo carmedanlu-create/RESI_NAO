@@ -3413,7 +3413,6 @@ tr:hover td {
     max-width: 1200px;
     margin: 0 auto;
     justify-content: center;
-    display: flex;
     flex-direction: column;
     align-items: center;
 }
