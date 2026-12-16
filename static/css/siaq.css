@@ -3407,22 +3407,16 @@ tr:hover td {
 
 .config-herramientas {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
     width: 100%;
-    max-width: 1050px;
+    max-width: 800px;
     margin: 0 auto;
 }
 
 .config-herramienta .boton{
     margin: auto;
     align-self: center;
-}
-
-@media (max-width: 992px) {
-    .config-herramientas {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
 }
 
 @media (max-width: 576px) {
