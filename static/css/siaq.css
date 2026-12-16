@@ -3407,14 +3407,11 @@ tr:hover td {
 
 .config-herramientas {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 18px;
     width: 100%;
-    max-width: 1200px;
+    max-width: 1050px;
     margin: 0 auto;
-    justify-content: center;
-    flex-direction: column;
-    align-items: center;
 }
 
 .config-herramienta .boton{
